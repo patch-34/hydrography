@@ -1,16 +1,19 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const pub=fs.existsSync(path.join(root,'public'))?'public/':'dist/';
-const app=read('Hydrography_Oka_11_Offline.html');
-const find=id=>app.split('<script id="'+id+'" type="application/json">')[1].split('</script>')[0];
-const atlas=JSON.parse(find('localAtlas')),spec=JSON.parse(find('atlasInfo'));
-assert.equal(app.split('<script>').pop(),read(pub+'map.html').split('<script>').pop());
+const app=fs.readFileSync(path.join(root,'Hydrography_Europe_12_Offline.html'));
+function find(id){
+ const tag='<script id="'+id+'" type="application/json">',i=app.indexOf(tag);
+ assert(i>=0);return app.toString('utf8',i+tag.length,app.indexOf('</script>',i))
+}
+const spec=JSON.parse(find('atlasInfo'));
+assert.equal(app.toString('utf8',app.lastIndexOf('<script>')+8),read(pub+'map.html').split('<script>').pop());
 assert(!app.includes('url(body.woff)')&&!app.includes('url(title.woff)'));
+const io=read('src/io.js').split('const store=')[0];
+const {resource:local,embedded:atlas}=Function('document','fetch',io+';return {resource,embedded}')({getElementById:id=>({textContent:find(id),remove(){}})},()=>{throw Error('Offline request')});
 for(const k of ['search',...Object.keys(spec.tiles)]){
  assert(Buffer.from(atlas[k],'base64').equals(fs.readFileSync(path.join(root,pub+spec.base+k+'.bin'))),k);
 }
-const io=read('src/io.js').split('const store=')[0];
-const local=Function('document','fetch',io+';return resource')({getElementById:id=>({textContent:find(id),remove(){}})},()=>{throw Error('Offline request')});
 const main=read('src/main.js');
 const {plan,stitch,Hydro,prepare,audioData}=Function(read('src/tiles.js')+main.slice(0,main.indexOf('const tone='))+main.slice(main.indexOf('const D=300'),main.indexOf('const $=id'))+';return {plan,stitch,Hydro,prepare,audioData}')();
 async function run(){

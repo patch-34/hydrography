@@ -1,4 +1,4 @@
-// Coordinates in local metres, origin 37.62 E, 55.75 N. North is up.
+// Scaled Mercator coordinates, origin 37.62 E, 55.75 N. North is up.
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,k)=>a+(b-a)*k;
 const tone={"paper": "#e1e4e7", "ink": "#1c2730", "sub": "#485660", "edge": "#b3bbc2", "rule": "#929fa8", "light": "#cbd2d8", "sheet": "#f4f6f8", "rust": "#1e5576", "marker": "#ffffff", "f5f4ea": "#fafbfd", "d8e3ca": "#d3dadd", "d7d4c4": "#d2d6db", "babaad": "#a5afb7", "dbd3bd": "#cbd2d6", "fffcee": "#ffffff", "d8c9aa": "#bfc8ce", "fffbea": "#ffffff", "8c9785": "#949ca2", "83988e21": "#5566762a", "a5d7ed": "#c9e5f3", "86c1dc": "#b0cfe0", "77b9d8": "#9cc6dd", "63b1d5": "#83b4cc", "f9f6e8ed": "#fafbfddd", "a8dff590": "#c3dfec99", "339bce": "#2283ba", "176286": "#14577e", "666f66": "#606a73", "424c42": "#242c33", "cdd2c3": "#d7dee3", "133b33b5": "#233647b5", "167fae": "#124e7f", "fffdf0": "#f9fcff", "c1": "#087372", "c2": "#b75032", "c3": "#385bb3", "c4": "#984879", "c5": "#94600d", "c6": "#557530"};
 const supplied={"river":"#4cabe6","riverOpacity":59,"weight":151,"riverLabel":"#14577e","riverLabelOpacity":0,"glow":"#a8d7f0","glowOpacity":52,"blur":31,"spread":9,"rivers":"#83b4cc","riversOpacity":41,"stream":"#b0cfe0","streamOpacity":75,"canal":"#9cc6dd","canalOpacity":100,"water":"#c9e5f3","waterOpacity":97,"paper":"#ffffff","land":"#fffefa","landOpacity":86,"forest":"#d3dadd","forestOpacity":52,"grid":"#556676","gridOpacity":21,"tick":"#929fa8","tickOpacity":31,"city":"#242c33","cityOpacity":28,"district":"#606a73","districtOpacity":30,"station":"#606a73","stationOpacity":37,"street":"#d2d6db","streetOpacity":29,"road":"#cbd2d6","roadOpacity":29,"highway":"#bfc8ce","highwayOpacity":29,"rail":"#a5afb7","railOpacity":29,"border":"#949ca2","borderOpacity":29,"halo":"#fafbfd","haloOpacity":87,"c1":"#087372","c2":"#b75032","c3":"#385bb3","c4":"#984879","c5":"#94600d","c6":"#557530","pointAlpha":97,"radius":12,"digits":"#ffffff","digitsOpacity":100,"ring":"#434023","ringOpacity":45,"scan":"#233647","scanOpacity":71,"trace":1.55,"traceAlpha":100,"scoreGrid":"#d7dee3","scoreGridOpacity":100,"ink":"#332b1e","sub":"#485660","rule":"#dedede","edge":"#ffe0e0","sheet":"#ffffff","hover":"#e8e8e8","active":"#217bc4","activeText":"#ffffff","idle":"#edf0f2","light":"#fafafa","cursor":"#1c2730","rust":"#1e5576","marker":"#ffffff","scoreBg":"#f0f0f0","scoreBgOpacity":100,"c7":"#3d789e","c8":"#8056a3","c9":"#966249","c10":"#437a67","c11":"#98475c","c12":"#545c8d"};Object.assign(tone,supplied);
@@ -389,7 +389,7 @@ let db={layers:region.counts.map(()=>[]),places:[],rivers:[]},chosen=[],pins=[],
 let [cx,cy,width]=region.home;
 let W=0,H=0,G=0,B=0,v,unit,changing=false,hover=-1;
 const map=$('base'),overlay=$('moving'),seek=$('seek'),PI=Math.PI;
-const px=x=>(x-v.l)/unit,py=y=>(y-v.t)/unit,lat=y=>region.projection.lat-y/region.projection.my,lon=x=>region.projection.lon+x/region.projection.mx;
+const px=x=>(x-v.l)/unit,py=y=>(y-v.t)/unit,lat=y=>Math.atan(Math.sinh((region.projection.originY-y/region.projection.mx)*Math.PI/180))*180/Math.PI,lon=x=>region.projection.lon+x/region.projection.mx;
 const DPR=Math.min(2,devicePixelRatio||1);
 function canvas(el,w,h){
  let nw=Math.round(w*DPR),nh=Math.round(h*DPR);
@@ -404,8 +404,9 @@ function view(){
  v={l:cx-width/2,r:cx+width/2,t:cy-H*unit/2,b:cy+H*unit/2,w:width,h:H*unit};
  follow(v);
  $('plus').disabled=width<=(touring?5000:650);$('minus').disabled=width>=(touring?76000:maxW-1);
- const m=[50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000].filter(m=>m/unit<=W*.22&&m/unit<120).pop()||50;
- $('bar').style.width=m/unit+'px';$('scale').textContent=m<1000?m+' м':m/1000+' км';
+ const metres=unit*Math.cos(lat(cy)*Math.PI/180)*111320/region.projection.mx;
+ const m=[10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000,500000,1000000,2000000].filter(m=>m/metres<=W*.22&&m/metres<120).pop()||10;
+ $('bar').style.width=m/metres+'px';$('scale').textContent=m<1000?m+' м':m/1000+' км';
  $('coords').textContent=lat(cy).toFixed(4)+'° N  '+lon(cx).toFixed(4)+'° E'
 }
 const titleFor=r=>r.q.name||({'1':'Безымянный ручей','2':'Канал','3':'Безымянная река'}[r.q.type]);
@@ -446,7 +447,7 @@ function paint(fast=false){
  if(unit<90)layer(3,inkSet.land,1.6,0);
  c.globalAlpha=alphaLayer('border');c.setLineDash([4,4]);layer(7,inkSet.border,1,0);c.setLineDash([]);
  c.globalAlpha=alphaLayer('grid');c.strokeStyle=inkSet.grid;c.lineWidth=.7;c.beginPath();
- const gap=[100,200,500,1000,2000,5000,10000,20000,50000,100000,200000].find(m=>m/unit>105)||200000;
+ const gap=[100,200,500,1000,2000,5000,10000,20000,50000,100000,200000,500000,1000000,2000000].find(m=>m/unit>105)||2000000;
  for(let i=Math.ceil(v.l/gap)*gap;i<v.r;i+=gap){c.moveTo(px(i),0);c.lineTo(px(i),H)}
  for(let i=Math.ceil(v.t/gap)*gap;i<v.b;i+=gap){c.moveTo(0,py(i));c.lineTo(W,py(i))}
  c.stroke();
@@ -511,7 +512,7 @@ function paint(fast=false){
  }
  let limit=unit>220?1:unit>95?2:unit>38?3:unit>19?5:7;
  c.globalAlpha=.67;
- for(let [s,k,pop,x,y] of db.places){
+ for(let [s,k,pop,x,y] of visiblePlaces(v,limit)){
   if(k>=limit)break;
   if(x<v.l||x>v.r||y<v.t||y>v.b||k===3&&unit>13)continue;
   if(k===3&&unit>8)continue;
@@ -919,23 +920,25 @@ function search(){
   return
  }
  let items=[];
- function found(s,type,x,y,w,priority,id=null){
-  let a=clean(s),k=a.indexOf(text);
+ function found(s,type,x,y,w,priority,id=null,normalized=''){
+  let a=normalized||clean(s),k=a.indexOf(text);
   if(k<0)return;
   if(s==='Москва'&&type==='город'){[x,y,w]=region.home;if(W<600)w=16100}
   items.push({s,type,x,y,w,id,rank:(a===text?0:k===0?5:15)+priority})
  }
  if(!text){
-  for(let name of ['Москва','Калуга','Алексин','Таруса','Серпухов','Кашира','Коломна','Рязань','Касимов','Муром','Нижний Новгород','Владимир','Тула']){
+  for(let name of ['Москва','Санкт-Петербург','Калининград','Мурманск','Архангельск','Казань','Пермь','Сочи','Астрахань','Нижний Новгород']){
    let p=db.places.find(p=>p[0]===name&&p[1]<=1);
    if(p)found(p[0],'город',p[3],p[4],name==='Москва'?23200:21500,0)
   }
  }else{
-  for(let [s,k,pop,x,y] of db.places)found(s,['город','город','район','метро','село','деревня','квартал'][k],x,y,k<2?17400:k===3?4400:7300,k*.45);
-  let seen=new Set();
-  for(const [id,name,type,x,y,len] of db.rivers){
-   if(seen.has(name))continue;
-   seen.add(name);found(name,kind[type].toLowerCase(),x,y,clamp(len*.8,4300,47500),.3,id)
+  for(let i=0;i<db.places.length;i++){
+   if(!db.placeKeys[i].includes(text))continue;
+   const [s,k,pop,x,y]=db.places[i];found(s,['город','город','район','метро','село','деревня','квартал'][k],x,y,k<2?17400:k===3?4400:7300,k*.45,null,db.placeKeys[i])
+  }
+  for(const [id,name,type,x,y,len,key] of db.rivers){
+   if(!key.includes(text))continue;
+   found(name,kind[type].toLowerCase(),x,y,clamp(len*.8,4300,47500),.3,id,key)
   }
  }
  items.sort((a,b)=>a.rank-b.rank);
@@ -962,6 +965,7 @@ function resize(){
  let first=!W,changed=w!==W||h!==H;
  G=g;B=b;W=w;H=h;
  if(first&&W<600)width=16100;
+ if(first&&location.hash==='#all')[cx,cy,width]=bookmarkedView('#all');
  caption();
  if(changed){rev++;finish()}
  else{graph();draw()}

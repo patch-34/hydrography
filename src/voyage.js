@@ -27,6 +27,11 @@ const chapters=[];
 const voyageEnabled=false;
 if(voyageEnabled)chapters.push(journey(region.tour),journey(region.downstream,10));
 function bookmarkedView(hash){
+ if(region.views?.[hash])return region.views[hash];
+ if(hash==='#all'){
+  const [x,y,w,h]=region.overview;
+  return [x,y,W?Math.max(w,h*W/H):w]
+ }
  const section=hash==='#oka'?region.tour:hash==='#volga'?region.downstream:null;
  if(!section)return region.home;
  const [x,y]=section.points; // First coordinate pair is absolute.
@@ -51,7 +56,7 @@ function placeTitle(){
   const dist=Math.hypot(p[3]-cx,p[4]-cy);
   if(dist<d){d=dist;best=p}
  }
- heading.textContent=width>180000?'Все регионы':best&&d<=Math.max(12000,width*.65)&&best[0].length<=18?best[0]:'Реки и ручьи'
+ heading.textContent=width>2600000?'Все регионы':width>180000?'Реки и ручьи':best&&d<=Math.max(12000,width*.65)&&best[0].length<=18?best[0]:'Реки и ручьи'
 }
 function tourUI(){
  sail.setAttribute('aria-pressed',touring);
@@ -123,7 +128,7 @@ window.addEventListener('hashchange',()=>{
 });
 }else{
  window.addEventListener('hashchange',()=>{
-  if(['','#oka','#volga'].includes(location.hash))relocate(...bookmarkedView(location.hash))
+  if(region.views?.[location.hash]||['','#oka','#volga','#all'].includes(location.hash))relocate(...bookmarkedView(location.hash))
  })
 }
 function itinerary(){

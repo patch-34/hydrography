@@ -4,6 +4,7 @@ Hydrography_Moscow_OSM.json
 Hydrography_Moscow_*_Offline.html
 rebuilt/
 Hydrography_Oka_*_Offline.html
+Hydrography_Europe_*_Offline.html
 public/
 *.osm.pbf
 *.ndjson

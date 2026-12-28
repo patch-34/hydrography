@@ -1,14 +1,17 @@
 // Both backends use the same immutable z/x/y keys and the same decoder.
-// Coordinates in a pack are regional integer metres. The grid itself is global.
+// Coordinates in a pack are integer projected units. The grid itself is global.
 function gridPoint(region,x,y,z){
  const p=region.projection,n=2**z;
+ if(p.mercator)return [n*(180+p.lon+x/p.mx)/360,n*(180-p.originY+y/p.mx)/360];
  const lon=p.lon+x/p.mx,lat=Math.max(-85.05112878,Math.min(85.05112878,p.lat-y/p.my));
  return [n*(lon+180)/360,n*(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2]
 }
 function plan(region,view){
- let [overview,detail]=region.levels;
+ const detail=region.levels.at(-1);
  const [x0,y0]=gridPoint(region,view.l,view.t,detail),[x1,y1]=gridPoint(region,view.r,view.b,detail);
- const z=Math.max(x1-x0,y1-y0)>4?overview:detail;
+ const span=Math.max(x1-x0,y1-y0);
+ let z=region.levels[0];
+ for(const level of region.levels)if(span*2**(level-detail)<=3.25)z=level;
  const [l,t]=gridPoint(region,view.l,view.t,z),[r,b]=gridPoint(region,view.r,view.b,z);
  const need=[],near=[],cx=(l+r)/2,cy=(t+b)/2;
  for(let y=Math.floor(t)-1;y<=Math.floor(b)+1;y++)for(let x=Math.floor(l)-1;x<=Math.floor(r)+1;x++){

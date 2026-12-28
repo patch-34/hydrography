@@ -1,22 +1,27 @@
 """Build the portable GitHub checkout or refresh the hosted map."""
 from pathlib import Path
-import json,base64,sys,gzip,shutil
+import json,gzip,base64,sys,shutil
 root=Path(__file__).resolve().parents[1]
-portable=(root/'atlas/oka-10.json.gz').is_file()
+portable=(root/'atlas').is_dir()
 pub=root/('public' if portable else 'dist')
 src=root/'src'
-region='data/oka-10/'
+region='data/eu-12/'
 tiles=pub/region
 def read(name):return (src/name).read_text()
 def encode(path):return base64.b64encode(path.read_bytes()).decode()
 def render(offline):
  meta=json.loads((tiles/'region.json').read_text())
  meta['base']=region
+ with gzip.open(tiles/'search.bin','rt',encoding='utf-8') as index:
+  places=json.load(index)[0]
+ meta['views']={}
+ for key,city,w in [('neva','Санкт-Петербург',17800),('delta','Астрахань',38000),('pechora','Нарьян-Мар',43000)]:
+  point=next((r[3:] for r in places if r[0]==city and r[1]<=1),None)
+  if point:meta['views']['#'+key]=[*point,w]
  data='<script id="atlasInfo" type="application/json">'+json.dumps(meta,ensure_ascii=False).replace('<','\\u003c')+'</script>'
  page=read('page.html')
  if offline:
-  archive={k:encode(tiles/(k+'.bin')) for k in ['search',*meta['tiles']]}
-  data+='<script id="localAtlas" type="application/json">'+json.dumps(archive)+'</script>'
+  data+='<script id="localAtlas" type="application/json"><!--LOCAL--></script>'
   for name in ['title.woff','body.woff']:
    page=page.replace('url('+name+')','url(data:font/woff;base64,'+encode(pub/name)+')')
  if offline or portable:page=page.replace('<a id="old" href="index.html">Пять этюдов</a>','')
@@ -25,11 +30,19 @@ def render(offline):
  return page.replace('<!--REGION-->',data).replace('/*APP*/',code)
 if __name__=='__main__':
  if portable:
-  from pack import build
+  from archives import install
   pub.mkdir(exist_ok=True)
   for f in ('title.woff','body.woff'):shutil.copyfile(root/'assets'/f,pub/f)
-  with gzip.open(root/'atlas/oka-10.json.gz','rt',encoding='utf-8') as raw:build(json.load(raw),tiles)
+  install(root/'atlas',tiles)
  page=render(False)
  (pub/'map.html').write_text(page)
  if portable:(pub/'index.html').write_text(page)
- if '--offline' in sys.argv:(root/'Hydrography_Oka_11_Offline.html').write_text(render(True))
+ if '--offline' in sys.argv:
+  before,after=render(True).split('<!--LOCAL-->')
+  manifest=json.loads((tiles/'region.json').read_text())
+  with (root/'Hydrography_Europe_12_Offline.html').open('w',encoding='utf-8') as dst:
+   dst.write(before+'{')
+   for i,key in enumerate(['search',*manifest['tiles']]):
+    if i:dst.write(',')
+    dst.write(json.dumps(key)+':"'+encode(tiles/(key+'.bin'))+'"')
+   dst.write('}'+after)

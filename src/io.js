@@ -88,12 +88,38 @@ function retryTiles(){
 }
 again.onclick=retryTiles;
 window.addEventListener('online',retryTiles);
+// Most labels are villages. Visit only nearby cells when the scale permits them.
+const cells=new Map(),cellSize=48000;
+function indexPlaces(){
+ db.placeKeys=[];
+ for(const place of db.places){
+  db.placeKeys.push(clean(place[0]));
+  const key=Math.floor(place[3]/cellSize)+','+Math.floor(place[4]/cellSize);
+  if(!cells.has(key))cells.set(key,[]);
+  cells.get(key).push(place)
+ }
+ const names=new Set();
+ db.rivers=db.rivers.filter(r=>{
+  if(names.has(r[1]))return false;
+  names.add(r[1]);r.push(clean(r[1]));return true
+ });
+}
+function visiblePlaces(view,limit){
+ if(limit<=2)return db.places;
+ const local=[];
+ for(let i=Math.floor(view.l/cellSize);i<=Math.floor(view.r/cellSize);i++)
+  for(let j=Math.floor(view.t/cellSize);j<=Math.floor(view.b/cellSize);j++){
+   const rows=cells.get(i+','+j);
+   if(rows)for(const row of rows){if(row[1]>=limit)break;local.push(row)}
+  }
+ return local.sort((a,b)=>a[1]-b[1]||b[2]-a[2])
+}
 async function loadIndex(){
  if(searching||searchReady)return;
  searching=true;const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
  try{
   [db.places,db.rivers]=await resource('search',ctrl.signal);
-  searchReady=true;
+  indexPlaces();searchReady=true;
   if(W&&H){placeTitle();paint(changing)}
  }catch{}finally{
   searching=false;clearTimeout(timer);
@@ -102,25 +128,21 @@ async function loadIndex(){
 }
 async function downloadData(){
  const button=$('download');button.disabled=true;
- const label=button.textContent;
+ const label='Данные участка ↓';
  try{
   if(!searchReady)await loadIndex();
-  if(!searchReady)throw Error('Index unavailable');
-  const keys=Object.keys(region.tiles).filter(k=>k.startsWith(region.levels[0]+'/'));
-  const tables=[];
-  for(const k of keys){
-   button.textContent='Сборка данных · '+tables.length+' / '+keys.length;
-   tables.push(await store.exportTile(k))
-  }
-  const {tiles,base,...meta}=region,blobs=[JSON.stringify(meta).slice(0,-1),',"layers":[',JSON.stringify(db.places)];
-  for(let n=0;n<region.counts.length;n++){
-   const rows=stitch(tables,n);
-   if(rows.length!==region.counts[n])throw Error('Missing data');
-   blobs.push(',',JSON.stringify(exportRows(rows,n)));await breathe()
+  if(!searchReady||!activeSet||activeSet!==desired?.signature)throw Error('Map busy');
+  const {projection,source,license,format,names}=region;
+  const frame=v,layers=db.layers;
+  const meta={projection,source,license,format,names,frame,level:Number(activeSet.split(':')[0])};
+  const places=db.places.filter(([,,,x,y])=>x>=frame.l&&x<=frame.r&&y>=frame.t&&y<=frame.b);
+  const blobs=[JSON.stringify(meta).slice(0,-1),',"layers":[',JSON.stringify(places)];
+  for(let n=0;n<layers.length;n++){
+   blobs.push(',',JSON.stringify(exportRows(layers[n].filter(row=>inside(row,frame)),n)));await breathe()
   }
   blobs.push(']}');
   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(blobs,{type:'application/json'}));
-  link.download='Hydrography_Oka_OSM.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),6000);
+  link.download='Hydrography_View_OSM.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),6000);
   button.textContent=label
  }catch{button.textContent='Скачать данные ещё раз'}finally{button.disabled=false}
 }

@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),read=name=>fs.readFileSync(path.join(root,name),'utf8');
-const base=(fs.existsSync(path.join(root,'public'))?'public':'dist')+'/data/oka-10/';
+const base=(fs.existsSync(path.join(root,'public'))?'public':'dist')+'/data/eu-12/';
 const meta=JSON.parse(read(base+'region.json')),main=read('src/main.js');
 const {journey,plan,stitch,prepare,frameRivers,Hydro,audioData}=Function(
  read('src/tiles.js')+main.slice(0,main.indexOf('const tone='))+main.slice(main.indexOf('const D=300'),main.indexOf('const $=id'))+
