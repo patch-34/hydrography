@@ -284,7 +284,7 @@ class Hydro{
   this.attack=1/Math.round(sr*.16);this.release=1/Math.round(sr*.26);
   this.voiceIn=1/Math.round(sr*.09);this.voiceOut=1/Math.round(sr*.135);
   this.mixMask=4095;
-  this.sr=sr;this.seq=0;this.wraps=0;this.gate=0;this.play=false;this.t=0;this.parts=[];
+  this.sr=sr;this.speed=1;this.seq=0;this.wraps=0;this.gate=0;this.play=false;this.t=0;this.parts=[];
   this.f=new Float64Array(12).fill(440);this.v=new Float64Array(12);
   this.tri=new Float64Array(12);this.phase=new Float64Array(12);
   this.fc=1-Math.exp(-1/(sr*.025));this.vc=1-Math.exp(-1/(sr*.005));
@@ -306,6 +306,11 @@ class Hydro{
   this.left=this.span
  }
  set(m){
+  // A live tempo change leaves the cursor, oscillator phases and current morph intact.
+  if(m.speed!=null){
+   if(Number.isFinite(m.speed)&&m.speed>=.5&&m.speed<=24)this.speed=m.speed;
+   if(m.seq==null&&m.mixMask==null)return
+  }
   if(m.mixMask!=null){
    this.mixMask=m.mixMask;
    if(!this.play&&!this.gate)for(let i=0;i<12;i++)this.listen[i]=(this.mixMask>>i)&1;
@@ -353,7 +358,8 @@ class Hydro{
  block(buf){
   const sr=this.sr;
   if(!this.play&&!this.gate){buf.fill(0);return}
-  const master=(119/127)/6;
+  // Only the score clock runs faster. DSP, envelopes and pitch stay in real seconds.
+  const master=(119/127)/6,step=this.speed/sr,slew=Math.max(1/sr,step);
   for(let k=0;k<buf.length;k++){
    const u=this.t*10,j=Math.min(2999,Math.floor(u)),a=u-j;
    let s=0;
@@ -390,9 +396,12 @@ class Hydro{
    if(this.play){
     // Preserve the longer ending of a non-looping score.
     const q=this.repeat?1:Math.max(0,Math.min(1,(300-this.t)/6));
-    this.edge+=Math.max(-1/sr,Math.min(1/sr,q*q*(3-2*q)-this.edge));
-    this.t+=1/sr;
-    if(this.t>=300){if(this.repeat){this.t-=300;this.wraps++;this.morph()}else{this.t=300;this.play=false;this.gate=0}}
+    this.edge+=Math.max(-slew,Math.min(slew,q*q*(3-2*q)-this.edge));
+    this.t+=step;
+    if(this.t>=300-1e-8){
+     if(this.repeat){this.t=Math.max(0,this.t-300);this.wraps++;this.morph()}
+     else{this.t=300;this.play=false;if(this.edge<1e-5)this.gate=0}
+    }
    }
   }
  }
@@ -685,7 +694,7 @@ let ac,node,initAudio,send,seq=0,scrubbing=false,liveHz=null,liveGain=null;
 let dirty=true,lastTick=0,seenWraps=0;
 function deliver(reposition=false){
  if(!send)return;
- const msg={mixMask,seq:++seq,t:reposition||!playing?t:null,play:playing,repeat:repeat||(touring&&chapter===0)};
+ const msg={mixMask,speed,seq:++seq,t:reposition||!playing?t:null,play:playing,repeat:repeat||(touring&&chapter===0)};
  if(msg.t!=null)seenWraps=0;
  if(dirty){
   // A single transferable backing store. No score cloning on the audio thread.
@@ -737,7 +746,7 @@ async function connect(){
   node.onprocessorerror=()=>{stop();$('status').textContent='Ошибка звука. Обнови страницу.'}
  }catch(_){
   const raw=new Hydro(ac.sampleRate);
-  node=ac.createScriptProcessor(8192,0,1);
+  node=ac.createScriptProcessor(2048,0,1);
   send=m=>raw.set(m);
   node.onaudioprocess=e=>{let was=raw.play;raw.block(e.outputBuffer.getChannelData(0));if(was)report(raw)}
  }
@@ -758,6 +767,32 @@ function stop(){playing=false;ui();deliver();$('play').disabled=!chosen.length;d
 function jump(n){t=clamp(n,0,D);liveHz=liveGain=null;deliver(true);if(touring)travel(true);else if(!changing)paint();draw()}
 on('play',()=>playing?stop():play());on('start',()=>jump(0));on('skip',()=>jump(t+10));
 /*KEYBOARD*/
+const speeds=[.5,1,2,4,8,12,24];
+let speed=1;
+function cycleDuration(rate){
+ const seconds=D/rate;
+ const minutes=Math.floor(seconds/60),rest=seconds%60;
+ return [minutes?minutes+' мин':'',rest?String(rest).replace('.',',')+' с':''].filter(Boolean).join(' ')
+}
+function selectSpeed(rate){
+ speed=rate;
+ for(const b of $('speed').children)b.setAttribute('aria-pressed',String(Number(b.value)===speed));
+ $('cycleTime').textContent=cycleDuration(speed);
+ $('time').title='Позиция в партитуре. Весь участок за '+cycleDuration(speed)
+}
+for(const rate of speeds){
+ const button=document.createElement('button');
+ button.type='button';button.value=String(rate);
+ button.textContent=String(rate).replace('.',',')+'×';
+ button.title='Весь участок за '+cycleDuration(rate);
+ button.onclick=()=>{
+  if(rate===speed)return;
+  selectSpeed(rate);
+  send?.({speed})
+ };
+ $('speed').append(button)
+}
+selectSpeed(1);
 on('repeat',()=>{repeat=!repeat;ui();deliver()});
 function seekPoint(e){
  let box=$('graph').getBoundingClientRect();

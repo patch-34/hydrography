@@ -72,6 +72,15 @@ h1{font:normal clamp(38px,3.4vw,55px)/1.04 Atlas,Georgia,serif;margin:6px 0 17px
 #repeat[aria-pressed=true]{color:var(--rust);background:#efe2d6;border-radius:9px}
 #time{font:18px ui-monospace,monospace;letter-spacing:-.05em}#time span{color:var(--sub);font-size:15px}
 #status{font-size:14px;color:var(--rust)}
+.speedRow{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.speedLabel{font-size:14px;line-height:1.18;min-width:65px;color:var(--ink)}
+#cycleTime{display:block;font-variant-numeric:tabular-nums;font-size:12px;color:var(--sub)}
+#speed{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+#speed button{font-size:14px;min-height:33px;border-radius:2px;background:var(--idle);color:var(--ink);font-variant-numeric:tabular-nums}
+#speed button:hover{background:var(--hover)}
+#speed button[aria-pressed=true]{background:var(--active);color:var(--activeText)}
+#speed button:focus-visible{outline:2px solid var(--rust);outline-offset:1px}
+@media(max-width:370px){.speedRow{gap:5px}#speed button{font-size:12px}.speedLabel{font-size:13px;min-width:56px}}
 #count{border-top:1px solid var(--edge);padding:14px 0 6px}
 #count button{font-size:14px;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
 #voices button{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) 30px 84px;gap:8px;text-align:left;border-bottom:1px solid #d8dccf;min-height:42px;padding:3px 0;font-size:16px}
@@ -460,6 +469,10 @@ header .brand b svg{width:37px;height:23px}
 <div id="graph"><canvas id="score"></canvas><canvas id="head"></canvas><span id="pin"></span><input type="range" aria-label="Позиция" min="0" max="300" step=".1" value="0" id="seek"></div><div id="timeLine"></div>
 <div class="timebar"><div class="flex"><button id="start" aria-label="В начало"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 5V19M19 5L8 12l11 7Z"/></svg></button><button id="play" aria-keyshortcuts="Space" disabled aria-label="Играть"><svg viewBox="0 0 24 24"><path id="icon" d="M6 3L21 12 6 21Z"/></svg></button><button id="skip" aria-label="Вперёд на 10 секунд"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M20 11A8 8 0 1 0 18 17"/><text x="6" y="15.5" font-size="9" stroke="none" fill="currentColor">10</text></svg></button></div>
 <div id="time"><b id="clock">00:00</b><span> / 05:00</span></div><button id="repeat" aria-pressed="false" aria-label="Повторять"><svg viewBox="0 0 24 24"><path d="M19 10V7H4m3-3L4 7l3 3M5 14v3h15m-3 3 3-3-3-3"/></svg></button></div>
+<div class="speedRow">
+<div class="speedLabel"><span id="speedLabel">Скорость</span><span id="cycleTime" title="Длительность одного прохода" aria-live="polite"></span></div>
+<div id="speed" role="group" aria-labelledby="speedLabel" aria-describedby="speedHelp"></div>
+</div>
 <div id="status" role="status"></div>
 <div class="flex" id="count"><span class="cap" id="summary"></span><button id="reset" hidden>Открепить</button><label class="limitBox">Лимит <select id="polyphony" aria-label="Лимит голосов"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
 <div id="voices"></div><div id="mixLegend" hidden><span><b>S</b> Соло</span><span><b>M</b> Заглушить</span><button type="button" id="clearMix" title="Снять соло и заглушение со всех рек">Сбросить S/M</button></div><p id="helpText"></p>
@@ -496,15 +509,16 @@ header .brand b svg{width:37px;height:23px}
 <p>Браузер не дал скопировать ссылку автоматически. Нажми ⌘C или Ctrl+C.</p><input id="shareURL" type="text" readonly aria-label="Ссылка на выбранный участок"></dialog>
 <dialog id="about"><div class="flex"><h2>Как слушать</h2><button id="close" aria-label="Закрыть">×</button></div>
 <p>Найди место по названию или перетащи карту. Чтобы вернуться к исходному виду, выбери город Москву в поиске. Меняй масштаб колесом, кнопками или двумя пальцами. Нажми пробел или ▶. Точки движутся по руслам, а карта остаётся на месте. Если передвинуть карту во время прослушивания, голоса плавно перейдут к новому участку. Чтобы сделать паузу, нажми пробел ещё раз. По умолчанию пятиминутная партитура повторяется. Повтор можно выключить кнопкой справа от времени.</p>
+<p id="speedHelp"><b>Скорость.</b> Меняй её во время прослушивания. На 1× весь участок звучит пять минут, на 24× — 12,5 секунды. Под словом «Скорость» указана длительность прохода. Счётчик над кнопками показывает позицию в пятиминутной партитуре. Скорость меняет темп движения точек и вертикальной линии. Высота звука по-прежнему зависит от положения на карте.</p>
 <p><b>Вид карты.</b> На физической карте низины зелёные, возвышенности охристые, горы коричневые, самые высокие вершины светлые. В режиме «Отмывка» видны свет и тени на склонах. «Светлая» убирает рельеф. Отрегулировать его интенсивность можно в редакторе на вкладке «Карта». Вид карты не влияет на звук.</p>
 <p><b>Высоты.</b> В карту встроен обзорный рельеф и подробные фрагменты вокруг избранных мест. В сетевой версии при приближении дополнительные данные высот могут загружаться с сервера Mapzen Terrain Tiles на Amazon S3. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Источники</a> включают USGS (SRTM, GMTED2010), NOAA (ETOPO1), EU-DEM (Copernicus, при финансировании ЕС), © Kartverket и ArcticDEM (DigitalGlobe, Inc., NSF 1043681, 1559691, 1542736).</p>
-<p><b>Поделиться.</b> Кнопка вверху копирует ссылку на текущий кадр, оформление и звучание. У получателя карта откроется на паузе. Пробел запустит музыку с сохранённой позиции. На другом экране поля вокруг кадра исчезнут при перемещении или изменении масштаба.</p>
+<p><b>Поделиться.</b> Кнопка вверху копирует ссылку на текущий кадр, скорость, оформление и звучание. У получателя карта откроется на паузе. Пробел запустит музыку с сохранённой позиции. На другом экране поля вокруг кадра исчезнут при перемещении или изменении масштаба.</p>
 <p><b>Как выбираются голоса.</b> Сначала звучат закреплённые участки. У длинных видимых русел с большим размахом с запада на восток больше шансов попасть в основные шесть голосов. Дополнительные голоса подхватывают малые реки в разных частях карты. При сильном отдалении мелкие русла исчезают из данных карты.</p>
 <p><!--BACKEND--> При движении карты звучит прежняя партитура, пока следующий участок не будет готов. Затем голоса плавно переходят к новым высотам.</p>
 <p><b>Как услышать одну реку.</b> Нажми S рядом с её названием. Можно выбрать несколько рек. Кнопка M заглушает голос. Повторное нажатие снимает выбор. Остальные голоса сохраняют свою громкость. Чтобы вернуть все голоса, нажми «Сбросить S/M».</p>
 <p>Выбор действует до перезагрузки страницы. Соло работает, пока выбранная река есть в списке. Когда она вернётся, соло включится снова. У одноимённых русел общая настройка.</p>
 <p><b>От 1 до 12 голосов.</b> Лимит задаёт максимум. Если в кадре две реки, плеер покажет две строки. Первые шесть мест получают преимущественно длинные участки. Для остальных плеер ищет короткие русла в разных частях карты и играет их тише. По умолчанию лимит равен восьми.</p><p>Нажми на русло или название в списке, чтобы закрепить реку, пока она видна. При полном наборе закреплений новая река заменит самое раннее закрепление. Из одноимённых русел выбирается одно.</p>
-<p><b>По руслам.</b> Точки проходят видимые участки по направлению линий на карте. Каждая проходит свою длину за пять минут. Это музыкальное время, скорость воды здесь не измеряется.</p>
+<p><b>По руслам.</b> Точки проходят видимые участки по направлению линий на карте. При скорости 1× каждая проходит свою длину за пять минут. Это музыкальное время, скорость воды здесь не измеряется.</p>
 <p><b>Вертикаль.</b> Линия идёт с запада на восток. Если пересечений несколько, голос следует за ближайшим к предыдущей высоте. В промежутках он затихает. Можно услышать паузы.</p>
 <p><b>Свободно.</b> Чем севернее точка в окне, тем выше звук. От нижней границы до верхней 2½ октавы. <b>Лад</b> мягко притягивает звук к ре-мажорной пентатонике. На поворотах остаётся больше свободного движения. В обоих режимах слышны плавные скольжения.</p>
 <p>Каждой реке соответствует один голос синтезатора. Значок рядом с названием показывает форму волны — синус, треугольник или пилу. График показывает высоту звука. Чтобы перемотать пьесу, проведи по графику.</p>
