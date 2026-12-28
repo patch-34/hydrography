@@ -1,6 +1,14 @@
 <!doctype html>
 <html lang="ru" ><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Гидрография · Свободная карта</title>
+<meta name="description" content="Выбери участок карты и послушай, как изгибы рек России превращаются в музыку. Звуковая карта Алексея Воробьёва.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Гидрография · Как звучат реки?">
+<meta property="og:description" content="Открой карту на компьютере, нажми пробел и перемещайся по руслам. У каждой реки свой голос.">
+<meta property="og:image" content="https://raw-six-hydrography.patch-34.chatgpt.site/hydrography.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Партитура рек Камчатки на физической карте">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#e1e4e7"><style>
 @font-face{font-family:Atlas;src:url(title.woff)}@font-face{font-family:Plex;src:url(body.woff)}
 :root{--paper:#f8f7ee;--ink:#153c36;--sub:#536860;--edge:#c6ccbd;--rust:#984523;--light:#e7eadf}
@@ -404,15 +412,43 @@ header .brand b svg{width:37px;height:23px}
 #panel .topline{min-height:22px}
 #panel .topline .cap{white-space:nowrap;letter-spacing:.06em}
 #panel #switchLeg:hover{border-color:currentColor}
+#share{color:var(--ink);gap:7px;white-space:nowrap;height:36px}
+#share:hover{color:var(--rust)}
+#shareStatus{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:4px;box-shadow:0 4px 16px #0002;font:15px/1.4 Plex,Arial,sans-serif;max-width:90vw;pointer-events:none}
+#shareFallback{width:min(510px,90vw)}
+#shareURL{width:100%;border:1px solid var(--rule);border-radius:3px;background:var(--sheet);color:var(--ink);padding:12px;font:15px/1.4 Plex,Arial,sans-serif}
+#mapSize{position:absolute;inset:57px 0 29px;visibility:hidden;pointer-events:none}
+#map>canvas{margin:auto}
+@media(max-width:1000px){#share span{display:none}#share{width:32px;justify-content:center}}
+@media(max-width:895px){#mapSize{inset:48px 0 24px}}
+#terrainMode{display:flex;align-items:stretch;margin-left:auto;background:var(--sheet);border:1px solid var(--edge);border-radius:3px;overflow:hidden;flex:none}
+#terrainMode button{height:42px;font-size:15px;padding:0 13px;gap:6px;color:var(--sub)}
+#terrainMode button+button{border-left:1px solid var(--edge)}
+#terrainMode button:hover{background:var(--hover)}
+#terrainMode button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+#terrainMode button:focus-visible{outline-offset:-4px}
+#terrainMode svg{width:19px;height:19px}
+#map #find{flex:1 1 370px;max-width:370px;min-width:0}
+#map .zoom{flex:none}
+#map #results{width:max(100%,min(320px,60vw));background:var(--sheet)}
+@media(max-width:1230px){#terrainMode button{padding:0 9px;font-size:14px}#terrainMode svg{display:none}}
+@media(max-width:1050px){#terrainMode button{padding:0 8px}#terrainMode svg{display:block}#terrainMode span{display:none}}
+@media(max-width:895px){#terrainMode button{height:38px}}
+@media(max-width:420px){#map .tools{gap:4px}#terrainMode button{padding:0 5px}}
 </style></head>
 <body><main>
 <header><div class="brand"><b><svg viewBox="0 0 42 24"><path d="M0 6C16 6 21 -5 42 6M0 12C16 12 21 1 42 12M0 18C16 18 21 7 42 18"/></svg></b><span>Гидрография</span></div>
-<nav><button id="sail" hidden type="button" aria-pressed="false" title="Десять минут по Оке от Калуги до Нижнего Новгорода"><svg viewBox="0 0 24 24"><path d="M4 17c0-6 16-2 16-9 0-4-8-5-10-1"/><circle cx="4" cy="19" r="2"/><circle cx="8" cy="7" r="2"/></svg><span>По Оке</span></button><button id="paletteBtn" aria-label="Оформление" aria-controls="editorBox" aria-expanded="true" title="Оформление"><svg viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Оформление</span></button>
-<a id="old" href="index.html">Пять этюдов</a><button id="help" aria-label="Как слушать"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.8 2.4c-1.2.8-1.8 1-1.8 2.6m0 3v.2"/></svg><span>Как слушать</span></button></nav></header>
+<nav><button id="sail" hidden type="button" aria-pressed="false" title="Десять минут по Оке от Калуги до Нижнего Новгорода"><svg viewBox="0 0 24 24"><path d="M4 17c0-6 16-2 16-9 0-4-8-5-10-1"/><circle cx="4" cy="19" r="2"/><circle cx="8" cy="7" r="2"/></svg><span>По Оке</span></button><button type="button" id="share" aria-label="Поделиться участком" title="Скопировать ссылку на этот участок и момент звучания"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5l5-5M8.5 9.5l-3 3a4.25 4.25 0 0 0 6 6l3-3M15.5 14.5l3-3a4.25 4.25 0 0 0-6-6l-3 3"/></svg><span>Поделиться</span></button><button id="paletteBtn" aria-label="Оформление" aria-controls="editorBox" aria-expanded="true" title="Оформление"><svg viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Оформление</span></button>
+<button id="help" aria-label="Как слушать"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.8 2.4c-1.2.8-1.8 1-1.8 2.6m0 3v.2"/></svg><span>Как слушать</span></button></nav></header>
 <article>
-<section id="map" aria-label="Карта рек европейской части России">
-<canvas id="base" tabindex="0" aria-label="Карта рек. Стрелки сдвигают карту, плюс и минус меняют масштаб."></canvas><canvas id="moving" aria-hidden="true"></canvas>
+<section id="map" aria-label="Карта рек России">
+<div id="mapSize" aria-hidden="true"></div><canvas id="base" tabindex="0" aria-label="Карта рек. Стрелки сдвигают карту, плюс и минус меняют масштаб."></canvas><canvas id="moving" aria-hidden="true"></canvas>
 <div class="tools"><div id="find"><label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" aria-label="Найти место или реку" placeholder="Город, река, метро" type="search" autocomplete="off"></label><div id="results" hidden></div></div>
+<div id="terrainMode" role="group" aria-label="Вид карты">
+<button type="button" title="Физическая карта" aria-label="Физическая"><svg viewBox="0 0 24 24"><path d="M2 19 10 5l8 14H2Zm12-7 3-5 6 12h-5M7 11l3 1 2-2"/></svg><span>Физическая</span></button>
+<button type="button" title="Серая отмывка рельефа" aria-label="Отмывка"><svg viewBox="0 0 24 24"><path d="M3 17C9 17 8 5 16 5q4 0 5 3M3 21c11 0 8-15 18-8m-9 8q4-9 9-3"/></svg><span>Отмывка</span></button>
+<button type="button" title="Светлая карта" aria-label="Светлая"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3ZM3 10h18M10 3v18"/></svg><span>Светлая</span></button>
+</div>
 <div class="zoom"><button id="plus" aria-label="Приблизить"><svg viewBox="0 0 24 24"><path d="M4 12H20M12 4v16"/></svg></button><button id="minus" aria-label="Отдалить"><svg viewBox="0 0 24 24"><path d="M4 12H20"/></svg></button></div></div>
 <div class="scale"><i id="bar"></i><span id="scale"></span></div><div id="coords"></div>
 <div id="tripBar" hidden><div id="rail" role="group" aria-label="Перейти к городу на Оке"></div></div>
@@ -428,7 +464,7 @@ header .brand b svg{width:37px;height:23px}
 <div class="flex" id="count"><span class="cap" id="summary"></span><button id="reset" hidden>Открепить</button><label class="limitBox">Лимит <select id="polyphony" aria-label="Лимит голосов"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
 <div id="voices"></div><div id="mixLegend" hidden><span><b>S</b> Соло</span><span><b>M</b> Заглушить</span><button type="button" id="clearMix" title="Снять соло и заглушение со всех рек">Сбросить S/M</button></div><p id="helpText"></p>
 </section></article>
-<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a><button id="download">Данные участка ↓</button></span><span>Patch34 &nbsp; / &nbsp; Гидрография &nbsp; 12 &nbsp; / &nbsp; Свободная карта</span></footer></main>
+<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> · <a target="_blank" rel="noopener" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф Mapzen</a><button id="download">Данные участка ↓</button></span><span>Patch34 &nbsp; / &nbsp; Гидрография &nbsp; 16 &nbsp; / &nbsp; Свободная карта</span></footer></main>
 <aside id="editorBox" aria-label="Редактор оформления">
 <div id="edTop">
 <div id="edHandle" title="Перетащи панель"><svg viewBox="0 0 12 18"><path d="M3 3h.1M9 3h.1M3 9h.1M9 9h.1M3 15h.1M9 15h.1" stroke-width="3"/></svg>Оформление</div>
@@ -455,8 +491,15 @@ header .brand b svg{width:37px;height:23px}
 <p>Скопируй код, чтобы прислать его в чат. Сюда же можно вставить сохранённый код и применить его.</p>
 <textarea id="edCode" aria-label="JSON оформления" spellcheck="false" maxlength="64000"></textarea><p id="edMessage" role="status"></p>
 <div class="eFiles"><button id="edCopy">Скопировать</button><button id="edPaste">Применить</button></div></dialog>
+<div id="shareStatus" role="status" aria-live="polite" hidden></div>
+<dialog id="shareFallback" aria-labelledby="shareTitle"><div class="flex"><h2 id="shareTitle">Ссылка на участок</h2><button id="shareClose" aria-label="Закрыть">×</button></div>
+<p>Браузер не дал скопировать ссылку автоматически. Нажми ⌘C или Ctrl+C.</p><input id="shareURL" type="text" readonly aria-label="Ссылка на выбранный участок"></dialog>
 <dialog id="about"><div class="flex"><h2>Как слушать</h2><button id="close" aria-label="Закрыть">×</button></div>
 <p>Найди место по названию или перетащи карту. Чтобы вернуться к исходному виду, выбери город Москву в поиске. Меняй масштаб колесом, кнопками или двумя пальцами. Нажми пробел или ▶. Точки движутся по руслам, а карта остаётся на месте. Если передвинуть карту во время прослушивания, голоса плавно перейдут к новому участку. Чтобы сделать паузу, нажми пробел ещё раз. По умолчанию пятиминутная партитура повторяется. Повтор можно выключить кнопкой справа от времени.</p>
+<p><b>Вид карты.</b> На физической карте низины зелёные, возвышенности охристые, горы коричневые, самые высокие вершины светлые. В режиме «Отмывка» видны свет и тени на склонах. «Светлая» убирает рельеф. Отрегулировать его интенсивность можно в редакторе на вкладке «Карта». Вид карты не влияет на звук.</p>
+<p><b>Высоты.</b> В карту встроен обзорный рельеф и подробные фрагменты вокруг избранных мест. В сетевой версии при приближении дополнительные данные высот могут загружаться с сервера Mapzen Terrain Tiles на Amazon S3. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Источники</a> включают USGS (SRTM, GMTED2010), NOAA (ETOPO1), EU-DEM (Copernicus, при финансировании ЕС), © Kartverket и ArcticDEM (DigitalGlobe, Inc., NSF 1043681, 1559691, 1542736).</p>
+<p><b>Поделиться.</b> Кнопка вверху копирует ссылку на текущий кадр, оформление и звучание. У получателя карта откроется на паузе. Пробел запустит музыку с сохранённой позиции. На другом экране поля вокруг кадра исчезнут при перемещении или изменении масштаба.</p>
+<p><b>Как выбираются голоса.</b> Сначала звучат закреплённые участки. У длинных видимых русел с большим размахом с запада на восток больше шансов попасть в основные шесть голосов. Дополнительные голоса подхватывают малые реки в разных частях карты. При сильном отдалении мелкие русла исчезают из данных карты.</p>
 <p><!--BACKEND--> При движении карты звучит прежняя партитура, пока следующий участок не будет готов. Затем голоса плавно переходят к новым высотам.</p>
 <p><b>Как услышать одну реку.</b> Нажми S рядом с её названием. Можно выбрать несколько рек. Кнопка M заглушает голос. Повторное нажатие снимает выбор. Остальные голоса сохраняют свою громкость. Чтобы вернуть все голоса, нажми «Сбросить S/M».</p>
 <p>Выбор действует до перезагрузки страницы. Соло работает, пока выбранная река есть в списке. Когда она вернётся, соло включится снова. У одноимённых русел общая настройка.</p>
@@ -465,8 +508,8 @@ header .brand b svg{width:37px;height:23px}
 <p><b>Вертикаль.</b> Линия идёт с запада на восток. Если пересечений несколько, голос следует за ближайшим к предыдущей высоте. В промежутках он затихает. Можно услышать паузы.</p>
 <p><b>Свободно.</b> Чем севернее точка в окне, тем выше звук. От нижней границы до верхней 2½ октавы. <b>Лад</b> мягко притягивает звук к ре-мажорной пентатонике. На поворотах остаётся больше свободного движения. В обоих режимах слышны плавные скольжения.</p>
 <p>Каждой реке соответствует один голос синтезатора. Значок рядом с названием показывает форму волны — синус, треугольник или пилу. График показывает высоту звука. Чтобы перемотать пьесу, проведи по графику.</p>
-<p>От Калининграда до Урала, от Кольского полуострова до Кавказа. «Вся карта» открывает общий вид. Приближай карту, чтобы услышать небольшие реки, каналы и ручьи, включая подземные. Озёра, леса и дороги служат ориентирами.</p>
-<p>Карта собрана по <a href="https://download.openstreetmap.fr/extracts/russia/" target="_blank" rel="noopener">выгрузкам OSM France</a> за декабрь 2026 года. Геометрия упрощена. Полнота зависит от разметки OpenStreetMap. Кнопка «Данные участка» сохраняет объекты текущего вида в его детализации. <a href="https://github.com/patch-34/hydrography/tree/main/atlas" target="_blank" rel="noopener">Все фрагменты карты</a>.</p></dialog>
+<p>«Вся карта» показывает реки от Калининграда до Чукотки. Нажми на пустое поле поиска, чтобы выбрать один из десяти участков. Приближай карту, чтобы услышать небольшие реки, каналы и ручьи, включая подземные. Озёра, леса и дороги служат ориентирами.</p>
+<p>Карта собрана по <a href="https://download.openstreetmap.fr/extracts/russia/" target="_blank" rel="noopener">выгрузкам OSM France</a> за декабрь 2026 года. Геометрия упрощена. Полнота зависит от разметки OpenStreetMap. Кнопка «Данные участка» сохраняет объекты текущего вида в его детализации. <a href="https://github.com/patch-34/hydrography" target="_blank" rel="noopener">Исходные данные и код проекта</a>.</p></dialog>
 <!--REGION-->
 <script>/*APP*/</script>
 <!--

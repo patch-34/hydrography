@@ -13,13 +13,16 @@ function plan(region,view){
  let z=region.levels[0];
  for(const level of region.levels)if(span*2**(level-detail)<=3.25)z=level;
  const [l,t]=gridPoint(region,view.l,view.t,z),[r,b]=gridPoint(region,view.r,view.b,z);
- const need=[],near=[],cx=(l+r)/2,cy=(t+b)/2;
+ const need=[],near=[],seen=new Set(),cx=(l+r)/2,cy=(t+b)/2;
+ // Use continuous x coordinates past 180°. Eastern blocks share one request.
  for(let y=Math.floor(t)-1;y<=Math.floor(b)+1;y++)for(let x=Math.floor(l)-1;x<=Math.floor(r)+1;x++){
-  const k=z+'/'+((x+2**z)%2**z)+'/'+y;
-  if(!region.tiles[k])continue;
-  const gap=Math.max(l-x-1,x-r,t-y-1,y-b);
+  const side=z===detail&&x>=region.groupFrom?2:1;
+  const i=side*Math.floor(x/side),j=side*Math.floor(y/side),k=z+'/'+i+'/'+j;
+  if(seen.has(k)||!region.tiles[k])continue;
+  seen.add(k);
+  const gap=Math.max(l-i-side,i-r,t-j-side,j-b);
   if(gap<=0)need.push(k);
-  else if(z===detail&&gap<=.42)near.push([k,gap+.015*Math.hypot(x+.5-cx,y+.5-cy)])
+  else if(z===detail&&gap<=.42)near.push([k,gap+.015*Math.hypot(i+side/2-cx,j+side/2-cy)])
  }
  near.sort((a,b)=>a[1]-b[1]);
  return {keys:need,signature:z+':'+need.join(','),neighbors:near.slice(0,4).map(x=>x[0])}

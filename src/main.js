@@ -62,6 +62,8 @@ const skin=(()=>{
  for(const [k,name,c] of [['active','Активные кнопки',tone.ink],['activeText','Знаки на кнопках',tone.paper],['idle','Остальные кнопки','#edf0f2'],['light','Повтор',tone.light],['cursor','Курсор',tone.ink],['rust','Акцент',tone.rust],['marker','Цифры в списке',tone.marker]])layer(3,k,name,c,null);
  layer(3,'scoreBg','Фон партитуры',tone.sheet);
  fields.radius.min=5;fields.weight.min=10;fields.trace.min=.2;
+ // Append fields to preserve the numeric property IDs in older shared links.
+ group(1,'Рельеф');add(1,'relief','Интенсивность рельефа',90);
  Object.assign(defaults,supplied);Object.assign(settings,defaults);
  return {labels,blocks,defaults,fields,settings}
 })();
@@ -397,17 +399,20 @@ function canvas(el,w,h){
  let c=el.getContext('2d');c.setTransform(DPR,0,0,DPR,0,0);
  c.globalAlpha=1;c.clearRect(0,0,w,h);return c
 }
+/*TERRAIN*/
 function view(){
- const maxW=Math.max(region.overview[2],region.overview[3]*W/H);
+ const maxW=Math.max(region.overview[2],region.overview[3]*W/H,listening.frame?.w||0);
  width=clamp(width,650,maxW);const [xmin,ymin,xmax,ymax]=region.centerBounds;cx=clamp(cx,xmin,xmax);cy=clamp(cy,ymin,ymax);
  unit=width/W;
- v={l:cx-width/2,r:cx+width/2,t:cy-H*unit/2,b:cy+H*unit/2,w:width,h:H*unit};
+ const height=listening.frame?.h||H*unit;
+ v={l:cx-width/2,r:cx+width/2,t:cy-height/2,b:cy+height/2,w:width,h:height};
  follow(v);
  $('plus').disabled=width<=(touring?5000:650);$('minus').disabled=width>=(touring?76000:maxW-1);
  const metres=unit*Math.cos(lat(cy)*Math.PI/180)*111320/region.projection.mx;
  const m=[10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000,500000,1000000,2000000].filter(m=>m/metres<=W*.22&&m/metres<120).pop()||10;
  $('bar').style.width=m/metres+'px';$('scale').textContent=m<1000?m+' м':m/1000+' км';
- $('coords').textContent=lat(cy).toFixed(4)+'° N  '+lon(cx).toFixed(4)+'° E'
+ const longitude=lon(cx);
+ $('coords').textContent=lat(cy).toFixed(4)+'° N  '+(longitude>180?(360-longitude).toFixed(4)+'° W':longitude.toFixed(4)+'° E')
 }
 const titleFor=r=>r.q.name||({'1':'Безымянный ручей','2':'Канал','3':'Безымянная река'}[r.q.type]);
 function path(c,p){
@@ -417,6 +422,7 @@ function path(c,p){
 function paint(fast=false){
  const c=canvas(map,W,H);
  c.globalAlpha=alphaLayer('land');c.fillStyle=inkSet.land;c.fillRect(0,0,W,H);
+ const relief=terrain.draw(c,fast);
  c.lineJoin=c.lineCap='round';
  function layer(n,col,size,min,which=0){
   let k=0;
@@ -436,7 +442,7 @@ function paint(fast=false){
   }
   flush()
  }
- c.globalAlpha=alphaLayer('forest');layer(2,inkSet.forest,0,16);
+ c.globalAlpha=alphaLayer('forest')*(1-.72*relief);layer(2,inkSet.forest,0,16);
  c.globalAlpha=alphaLayer("street");
  if(unit<120){
   if(unit<65)layer(5,inkSet.street,1,1.5);
@@ -446,7 +452,7 @@ function paint(fast=false){
  c.globalAlpha=alphaLayer('highway');layer(3,inkSet.highway,unit<90?2.7:1.3,0);
  if(unit<90)layer(3,inkSet.land,1.6,0);
  c.globalAlpha=alphaLayer('border');c.setLineDash([4,4]);layer(7,inkSet.border,1,0);c.setLineDash([]);
- c.globalAlpha=alphaLayer('grid');c.strokeStyle=inkSet.grid;c.lineWidth=.7;c.beginPath();
+ c.globalAlpha=alphaLayer('grid')*(1-.65*relief);c.strokeStyle=inkSet.grid;c.lineWidth=.7;c.beginPath();
  const gap=[100,200,500,1000,2000,5000,10000,20000,50000,100000,200000,500000,1000000,2000000].find(m=>m/unit>105)||2000000;
  for(let i=Math.ceil(v.l/gap)*gap;i<v.r;i+=gap){c.moveTo(px(i),0);c.lineTo(px(i),H)}
  for(let i=Math.ceil(v.t/gap)*gap;i<v.b;i+=gap){c.moveTo(0,py(i));c.lineTo(W,py(i))}
@@ -495,7 +501,11 @@ function paint(fast=false){
   c.lineWidth=sw+spread*.45;c.strokeStyle=tint(col,.45*energy);c.stroke();
   c.restore()
  }
- c.globalAlpha=alphaLayer('river');
+ if(relief&&inkSet.riverOpacity){
+  c.globalAlpha=relief*alphaLayer('river')*.93;c.strokeStyle=inkSet.halo;c.lineWidth=sw+2.5;
+  c.beginPath();for(const r of chosen)path(c,r.p);c.stroke()
+ }
+ c.globalAlpha=Math.min(1,alphaLayer('river')*(1+.55*relief));
  for(const r of chosen){
   c.beginPath();path(c,r.p);
   c.lineWidth=sw+(r.q.type===3?.42*inkSet.weight/100:0);c.strokeStyle=inkSet.river;c.stroke()
@@ -517,7 +527,7 @@ function paint(fast=false){
   if(x<v.l||x>v.r||y<v.t||y>v.b||k===3&&unit>13)continue;
   if(k===3&&unit>8)continue;
   if(k===3)s='м. '+s;
-  const labelKey=k===0?'city':k===3?'station':'district';c.globalAlpha=alphaLayer(labelKey)*(W<450&&labelKey==='district'?.86:1);
+  const labelKey=k===0?'city':k===3?'station':'district';c.globalAlpha=Math.min(1,alphaLayer(labelKey)*(1+relief*(k===0?.86:.49)))*(W<450&&labelKey==='district'?.86:1);
   let large=!k&&pop>150000;
   label(s,px(x)+7,py(y),(!k&&pop>1000000?cityFont:large?'bold 14px Plex,Arial':k<=1?'14px Plex,Arial':'12px Plex,Arial'),inkSet[labelKey],k!==2&&k!==6)
  }
@@ -618,12 +628,21 @@ function mixButton(r,solo){
 }
 $('clearMix').onclick=()=>{solos.clear();mutes.clear();applyMix()};
 
+function reachKm(points){
+ let metres=0;
+ for(let i=1;i<points.length;i++){
+  const p=points[i],q=points[i-1];
+  const midLat=lat((p[1]+q[1])*.5);
+  metres+=(p[2]-q[2])*Math.cos(midLat*Math.PI/180)*111320/region.projection.mx
+ }
+ return metres/1000
+}
 function names(){
  const root=$('voices');
  while(root.children.length>chosen.length)root.lastElementChild.remove();
  chosen.forEach((r,i)=>{
   const key=r.q.id+'-'+r.slot,old=root.children[i],cur=pins.includes(r.q.id),s=titleFor(r);
-  const tooltip=s+(r.detail?' · Тихий голос':'')+' · '+(r.len/1000).toFixed(2)+' км · '+wave[r.slot%6];
+  const tooltip=s+(r.detail?' · Тихий голос':'')+' · '+reachKm(r.p).toFixed(2)+' км · '+wave[r.slot%6];
   if(old&&old.dataset.key===key){
    const label=old.firstElementChild;label.title=tooltip;label.setAttribute('aria-pressed',cur);return
   }
@@ -772,7 +791,7 @@ function dispatch(){
  if(pending.signature!==activeSet||pending.signature!==desired.signature){pending=null;return}
  const job=running=pending;pending=null;
  job.prior=chosen.map(({slot,q})=>({slot,q:{id:q.id,name:q.name}}));
- job.live=playing;job.time=t;job.frequencies=liveHz;
+ job.live=playing;job.time=t;job.frequencies=liveHz;listening.before(job);
  if(scoreWorker){try{scoreWorker.postMessage(job);return}catch{fallback();return}}
  setTimeout(()=>{if(running===job)complete(prepare(job,db.layers[0]))},0)
 }
@@ -781,7 +800,7 @@ function complete(result){
  if(job&&job.signature===activeSet&&job.signature===desired.signature&&job.generation===generation&&(job.rev===rev||changing)&&(!pending||changing)){
   committed=job.rev;chosen=result.selected;parts=result.tracks;hover=-1;
   if(job.rev===rev)pins=pins.filter(id=>chosen.some(r=>r.q.id===id));
-  voices=audioData(parts,lad);readMix();dirty=true;deliver();
+  voices=audioData(parts,lad);listening.after();readMix();dirty=true;deliver();
   placeTitle();names();graph();
   if(!changing)paint();
   else if(!redraw)paint(true);
@@ -827,6 +846,7 @@ function finish(){
  }
 }
 function move(final=false){
+ listening.release();
  if(!changing){changing=true;hover=-1;$('notice').hidden=true}
  rev++;view();clearTimeout(waitMap);
  if(final)return finish();
@@ -843,7 +863,7 @@ function move(final=false){
  if(!pointers.size)waitMap=setTimeout(finish,130)
 }
 function relocate(x,y,w){
- leaveRoute();
+ leaveRoute();listening.release(false);
  cx=x;cy=y;width=w;move(true);closeSearch()
 }
 function zoom(f,x=W/2,y=H/2,final=true){
@@ -853,7 +873,7 @@ function zoom(f,x=W/2,y=H/2,final=true){
  cx+=(x/W-.5)*(width-w);cy+=(y-H/2)/W*(width-w);width=w;move(final)
 }
 on('plus',()=>zoom(.66));on('minus',()=>zoom(1.5));
-on('overview',()=>relocate(region.overview[0],region.overview[1],Math.max(region.overview[2],region.overview[3]*W/H)));
+on('overview',()=>{listening.release(false);relocate(...bookmarkedView('#all'))});
 
 map.onwheel=e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY*(e.deltaMode?16:1)*.0025,-.55,.55)),e.offsetX,e.offsetY,false)};
 map.onkeydown=e=>{
@@ -908,7 +928,7 @@ for(let id of ['mode','tune'])[...$(id).children].forEach((b,i)=>b.onclick=()=>{
  if(id==='mode')flow=!i;else lad=!!i;changeSet()
 });
 let q=$('query'),res=$('results');
-function clean(s){return s.toLowerCase().replace(/ё/g,'е').trim()}
+function clean(s){return s.toLowerCase().replace(/ё/g,'е').replace(/\u0301/g,'').trim()}
 function closeSearch(){res.hidden=true;q.blur()}
 function search(){
  let text=clean(q.value);
@@ -927,9 +947,9 @@ function search(){
   items.push({s,type,x,y,w,id,rank:(a===text?0:k===0?5:15)+priority})
  }
  if(!text){
-  for(let name of ['Москва','Санкт-Петербург','Калининград','Мурманск','Архангельск','Казань','Пермь','Сочи','Астрахань','Нижний Новгород']){
-   let p=db.places.find(p=>p[0]===name&&p[1]<=1);
-   if(p)found(p[0],'город',p[3],p[4],name==='Москва'?23200:21500,0)
+  for(const [key,city,river] of region.examples){
+   const view=key?region.views[key]:region.home;
+   if(view)found(city,river,...view,0)
   }
  }else{
   for(let i=0;i<db.places.length;i++){
@@ -960,21 +980,25 @@ document.addEventListener('pointerdown',e=>{if(!$('find').contains(e.target)&&!r
 on('help',()=>$('about').showModal());on('close',()=>$('about').close());
 on('download',downloadData);
 function resize(){
- let w=map.clientWidth,h=map.clientHeight,g=$('graph').clientWidth,b=$('graph').clientHeight;
+ let [w,h]=listening.measure(),g=$('graph').clientWidth,b=$('graph').clientHeight;
  if(!w||!h)return;
  let first=!W,changed=w!==W||h!==H;
  G=g;B=b;W=w;H=h;
- if(first&&W<600)width=16100;
+ if(first&&W<600&&!listening.frame)width=16100;
  if(first&&location.hash==='#all')[cx,cy,width]=bookmarkedView('#all');
  caption();
- if(changed){rev++;finish()}
+ if(changed&&!first&&listening.frame){
+  // A fitted canvas changed size, but the sampled rectangle and slots did not.
+  view();paint();graph();draw()
+ }else if(changed){rev++;finish()}
  else{graph();draw()}
 }
 /*VOYAGE*/
+/*SHARE*/
 try{
  if(!window.DecompressionStream){$('notice').textContent='Для карты нужен браузер с поддержкой gzip. Обнови браузер.';throw Error('No gzip decoder')}
- startScorer();itinerary();resize();loadIndex();
- const observer=new ResizeObserver(resize);observer.observe(map);observer.observe($('graph'));
+ startScorer();if(!listening.init())itinerary();resize();loadIndex();
+ const observer=new ResizeObserver(resize);observer.observe($('mapSize'));observer.observe($('graph'));
  document.fonts.ready.then(()=>{if(!changing)paint()})
 }catch(e){$('notice').hidden=false;if(window.DecompressionStream)$('notice').textContent='Карта не открылась. Обнови страницу.';throw e}
 
@@ -990,7 +1014,7 @@ try{
   if(!info||!['hydrography-style','raw-six-atlas-style'].includes(info.format)||info.version!==1||!info.settings||typeof info.settings!=='object')throw Error();
   const out={};
   for(const [k,f] of Object.entries(fields)){
-   let x=info.settings[k];if(x===undefined&&/^c(7|8|9|10|11|12)$/.test(k))x=defaults[k];
+   let x=info.settings[k];if(x===undefined&&(k==='relief'||/^c(7|8|9|10|11|12)$/.test(k)))x=defaults[k];
    if(f.color){if(!validColor(x))throw Error();x=x.toLowerCase()}
    else if(!Number.isFinite(x)||x<(f.min||0)||x>f.max||Math.abs(x/f.step-Math.round(x/f.step))>.0001)throw Error();
    out[k]=x
@@ -1179,5 +1203,11 @@ try{
  });
  try{const raw=localStorage.getItem(storeKey);if(raw){draft=decode(raw);saved=raw;info('Восстановлен черновик из этого браузера.')}}catch{}
  window.addEventListener('pagehide',()=>{if(serialize()!==saved)save()});
+ listening.bindTheme(style=>{
+  // Incoming links are session previews. Do not replace the listener's saved palette.
+  if(saving){clearTimeout(saving);saving=0;if(serialize()!==saved)save()}
+  draft={...style};baseline=false;history=[];future=[];finishChange();
+  saved=serialize();sync();apply();info('Оформление из ссылки. Твои настройки в браузере сохранены.')
+ });
  switchTab(0);sync();apply();openEditor(false)
 })();

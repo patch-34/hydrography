@@ -1,7 +1,9 @@
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),read=name=>fs.readFileSync(path.join(root,name),'utf8');
-const base=(fs.existsSync(path.join(root,'public'))?'public':'dist')+'/data/eu-12/';
+const base=(fs.existsSync(path.join(root,'public'))?'public':'dist')+'/data/ru-13/';
 const meta=JSON.parse(read(base+'region.json')),main=read('src/main.js');
+const shared=new Set(meta.shared);
+const file=k=>path.join(root,base,shared.has(k)?'../eu-12':'',k+'.bin');
 const {journey,plan,stitch,prepare,frameRivers,Hydro,audioData}=Function(
  read('src/tiles.js')+main.slice(0,main.indexOf('const tone='))+main.slice(main.indexOf('const D=300'),main.indexOf('const $=id'))+
  read('src/voyage.js').split('const chapters=')[0]+';return {journey,plan,stitch,prepare,frameRivers,Hydro,audioData}')();
@@ -10,7 +12,7 @@ let trip;
 assert.deepEqual(trips[0].point(1,28500),trips[1].point(0,28500));
 assert.equal(trips[0].id,trips[1].id);
 function tile(k){
- if(!cache.has(k))cache.set(k,JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(root,base+k+'.bin'))))[1]);
+ if(!cache.has(k))cache.set(k,JSON.parse(zlib.gunzipSync(fs.readFileSync(file(k))))[1]);
  return cache.get(k)
 }
 let transitions=0,lastKey,rows;

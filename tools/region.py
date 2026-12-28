@@ -6,7 +6,7 @@ from shapely import LineString
 places={'city':0,'town':1,'suburb':2,'village':4,'hamlet':5,'neighbourhood':6}
 rivers={'stream':1,'canal':2,'river':3}
 tags=[('waterway',s) for s in rivers]+[('place',s) for s in places]+[('natural','water'),('waterway','riverbank'),('landuse','reservoir'),('natural','wood'),('landuse','forest'),('highway','motorway'),('highway','trunk'),('highway','primary'),('highway','secondary'),('railway','rail'),('admin_level','4'),('station','subway')]
-def point(p):return (round((p.lon-37.62)*62600),round((55.75-p.lat)*111320))
+def point(p):return (round(((p.lon+360 if p.lon<0 else p.lon)-37.62)*62600),round((55.75-p.lat)*111320))
 def parse(src,dest):
  count=[0]*9
  with gzip.open(str(dest)+'.tmp','wt',encoding='utf8',compresslevel=1) as out:

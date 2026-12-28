@@ -2,14 +2,15 @@ const bundled=document.getElementById('localAtlas');
 const embedded=bundled?JSON.parse(bundled.textContent):null;
 if(bundled)bundled.remove();
 const region=JSON.parse(document.getElementById('atlasInfo').textContent);
-const root=region.base;
+const shared=new Set(region.shared);
+const resourcePath=key=>(shared.has(key)?'data/eu-12/':region.base)+key+'.bin';
 async function resource(key,signal){
  let bytes;
  if(embedded){
   const raw=atob(embedded[key]);bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
  }else{
-  const result=await fetch(root+key+'.bin',{signal,credentials:'same-origin'});
+  const result=await fetch(resourcePath(key),{signal,credentials:'same-origin'});
   if(!result.ok)throw Error('HTTP '+result.status);
   bytes=new Uint8Array(await result.arrayBuffer())
  }
@@ -116,7 +117,7 @@ function visiblePlaces(view,limit){
 }
 async function loadIndex(){
  if(searching||searchReady)return;
- searching=true;const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+ searching=true;const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),25000);
  try{
   [db.places,db.rivers]=await resource('search',ctrl.signal);
   indexPlaces();searchReady=true;

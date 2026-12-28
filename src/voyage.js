@@ -56,7 +56,7 @@ function placeTitle(){
   const dist=Math.hypot(p[3]-cx,p[4]-cy);
   if(dist<d){d=dist;best=p}
  }
- heading.textContent=width>2600000?'Все регионы':width>180000?'Реки и ручьи':best&&d<=Math.max(12000,width*.65)&&best[0].length<=18?best[0]:'Реки и ручьи'
+ heading.textContent=width>=region.overview[2]*.99?'Реки России':width>180000?'Реки и ручьи':best&&d<=Math.max(12000,width*.65)&&best[0].length<=18?best[0]:'Реки и ручьи'
 }
 function tourUI(){
  sail.setAttribute('aria-pressed',touring);
