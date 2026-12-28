@@ -200,13 +200,17 @@ function trajectory(r,v,flow){
 }
 function arrange(chosen,v,flow,lad=true){
  const parts=chosen.map(r=>trajectory(r,v,flow)),n=parts.length;
+ // A bounded 3 dB/octave tilt per fundamental, before ensemble normalization.
+ // Keep a single-river score unchanged. Timbre, unison and detail weights still apply.
+ const centre=1200*Math.log2(360/288);
  let weights=[18.5,32,26,33,6.6,28],rms=[.707,.566,.707,.566,.577,.707];
  for(let i=0;i<n;i++){
   const a=parts[i],relative=clamp((chosen[i].len/Math.max(v.w,v.h))**.18,.65,1.15);
   a.gain=gauss((lad?a.lad:a.free).map((c,j)=>{
    let pile=0;
    for(let b of parts)pile+=b.A[j]*Math.exp(-(((c-(lad?b.lad:b.free)[j])/30)**2));
-   return weights[(chosen[i].slot??i)%6]*relative*(chosen[i].detail?.53:1)/Math.max(1,pile)**.44
+   const trim=n===1?1:10**(clamp((c-centre)/400,-3.5,3)/20);
+   return trim*weights[(chosen[i].slot??i)%6]*relative*(chosen[i].detail?.53:1)/Math.max(1,pile)**.44
   }),22)
  }
  let balance=gauss(arr().map((_,j)=>{
@@ -277,8 +281,8 @@ class Hydro{
  constructor(sr){
   this.listen=new Float64Array(12).fill(1);
   // Sample-rate independent envelopes. Reversing a fade retains its progress.
-  this.attack=1/Math.round(sr*.32);this.release=1/Math.round(sr*.52);
-  this.voiceIn=1/Math.round(sr*.18);this.voiceOut=1/Math.round(sr*.27);
+  this.attack=1/Math.round(sr*.16);this.release=1/Math.round(sr*.26);
+  this.voiceIn=1/Math.round(sr*.09);this.voiceOut=1/Math.round(sr*.135);
   this.mixMask=4095;
   this.sr=sr;this.seq=0;this.wraps=0;this.gate=0;this.play=false;this.t=0;this.parts=[];
   this.f=new Float64Array(12).fill(440);this.v=new Float64Array(12);
@@ -366,7 +370,9 @@ class Hydro{
     if(!this.play)v=this.v[i];
     else if(this.left>0){h=this.ctrlF[i];v=this.ctrlV[i]}
     else if(b){h=b.hz[j]+(b.hz[j+1]-b.hz[j])*a;v=b.vol[j]+(b.vol[j+1]-b.vol[j])*a}
-    this.f[i]+=(h-this.f[i])*this.fc;
+    // No portamento from 440 Hz or the previous scene when transport starts silent.
+    if(!this.gate&&this.play){this.f[i]=h;this.tri[i]=0;this.phase[i]=0}
+    else this.f[i]+=(h-this.f[i])*this.fc;
     this.v[i]+=(v-this.v[i])*this.vc;
     let p=this.phase[i],d=this.f[i]/sr,x;
     const shape=i%6;
