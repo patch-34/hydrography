@@ -276,7 +276,10 @@ function prepare(request,rows){
 class Hydro{
  constructor(sr){
   this.listen=new Float64Array(12).fill(1);
-  this.rampStep=1/Math.round(sr*.022);this.mixMask=4095;
+  // Sample-rate independent envelopes. Reversing a fade retains its progress.
+  this.attack=1/Math.round(sr*.32);this.release=1/Math.round(sr*.52);
+  this.voiceIn=1/Math.round(sr*.18);this.voiceOut=1/Math.round(sr*.27);
+  this.mixMask=4095;
   this.sr=sr;this.seq=0;this.wraps=0;this.gate=0;this.play=false;this.t=0;this.parts=[];
   this.f=new Float64Array(12).fill(440);this.v=new Float64Array(12);
   this.tri=new Float64Array(12);this.phase=new Float64Array(12);
@@ -287,7 +290,7 @@ class Hydro{
   this.left=0;this.span=Math.round(sr*3.6);this.step=1-Math.exp(-16/(sr*.59));
   this.sine=new Float64Array(8193);
   for(let j=0;j<=8192;j++)this.sine[j]=Math.sin(j*Math.PI/4096);
-  this.edge=0;this.intro=0
+  this.edge=1
  }
  morph(){
   if(!this.left||this.left<this.sr*1.25){
@@ -320,7 +323,7 @@ class Hydro{
   }
   if(m.t!=null){
    this.t=m.t;this.left=0;this.wraps=0;
-   if(!live)this.intro=Math.min(m.t,3)
+   if(!live&&!this.gate)this.edge=1
   }
   this.play=m.play;this.repeat=m.repeat;this.seq=m.seq
  }
@@ -346,20 +349,22 @@ class Hydro{
  block(buf){
   const sr=this.sr;
   if(!this.play&&!this.gate){buf.fill(0);return}
-  const step=1/(.025*sr),master=(119/127)/6;
+  const master=(119/127)/6;
   for(let k=0;k<buf.length;k++){
    const u=this.t*10,j=Math.min(2999,Math.floor(u)),a=u-j;
    let s=0;
-   if(this.left>0&&((k&15)===0||this.left===this.span))this.smooth(j,a);
+   if(this.play&&this.left>0&&((k&15)===0||this.left===this.span))this.smooth(j,a);
    for(let i=0;i<12;i++){
     const goal=(this.mixMask>>i)&1;
     let g=this.listen[i];
     if(g!==goal){
-     g=this.listen[i]=goal?Math.min(1,g+this.rampStep):Math.max(0,g-this.rampStep)
+     g=this.listen[i]=goal?Math.min(1,g+this.voiceIn):Math.max(0,g-this.voiceOut)
     }
     let b=this.parts[i],h=this.f[i],v=0;
     if(!b&&this.v[i]<1e-9&&(!this.left||this.ctrlV[i]<1e-9))continue;
-    if(this.left>0){h=this.ctrlF[i];v=this.ctrlV[i]}
+    // Hold the last audible pitch through pause, even if the map changes.
+    if(!this.play)v=this.v[i];
+    else if(this.left>0){h=this.ctrlF[i];v=this.ctrlV[i]}
     else if(b){h=b.hz[j]+(b.hz[j+1]-b.hz[j])*a;v=b.vol[j]+(b.vol[j+1]-b.vol[j])*a}
     this.f[i]+=(h-this.f[i])*this.fc;
     this.v[i]+=(v-this.v[i])*this.vc;
@@ -372,13 +377,15 @@ class Hydro{
     else {const pos=p*8192,z=pos|0;x=this.sine[z]+(pos-z)*(this.sine[z+1]-this.sine[z])}
     this.phase[i]=p+d>=1?p+d-1:p+d;s+=this.v[i]*x*(g*g*(3-2*g))
    }
-   if(this.left>0)this.left=Math.max(0,this.left-1);
-   this.gate=Math.max(0,Math.min(1,this.gate+(this.play?step:-step)));
-   const q=Math.max(0,Math.min(1,this.intro/3,this.repeat?1:(300-this.t)/6));
-   this.edge+=Math.max(-1/sr,Math.min(1/sr,q*q*(3-2*q)-this.edge));
-   buf[k]=s*master*this.gate*this.edge;
+   if(this.play&&this.left>0)this.left--;
+   this.gate=this.play?Math.min(1,this.gate+this.attack):Math.max(0,this.gate-this.release);
+   const g=this.gate;
+   buf[k]=s*master*g*g*(3-2*g)*this.edge;
    if(this.play){
-    this.t+=1/sr;this.intro+=1/sr;
+    // Preserve the longer ending of a non-looping score.
+    const q=this.repeat?1:Math.max(0,Math.min(1,(300-this.t)/6));
+    this.edge+=Math.max(-1/sr,Math.min(1/sr,q*q*(3-2*q)-this.edge));
+    this.t+=1/sr;
     if(this.t>=300){if(this.repeat){this.t-=300;this.wraps++;this.morph()}else{this.t=300;this.play=false;this.gate=0}}
    }
   }
