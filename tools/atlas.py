@@ -1,4 +1,4 @@
-"""Join three regional extracts with the Moscow 08 export. Run in the data directory."""
+"""Join five regional extracts with the Moscow 08 export. Run in the data directory."""
 import json,math,sys
 from collections import defaultdict
 from pathlib import Path
@@ -42,7 +42,7 @@ def build():
  for idx,row in enumerate(rivers):
   if row[0]:
    p=unpack(row[2:]);endpoints[row[0]].append((idx,p[0],p[-1]))
- for file in ['kaluga','tula','ryazan']:
+ for file in ['kaluga','tula','ryazan','vladimir','nizhny']:
   for line in open(file+'.ndjson'):
    item=json.loads(line);i,ident=item[:2]
    if (i,ident) in seen:continue
@@ -53,7 +53,7 @@ def build():
     continue
    if i==0:
     if item[2:4]==['Ока',3]:
-     (lower if file=='ryazan' else upper).append(item)
+     (upper if file in ('kaluga','tula') else lower).append(item)
     else:groups[tuple(item[2:4])].append(item)
     continue
    p=item[6];geom=LineString(p)
@@ -77,29 +77,39 @@ def build():
   for p in chains(ways):add(name,typ,p)
  # The 23 and 27 December snapshots split an Oka way differently.
  # Replace the overlapping tails at *exact* common vertices.
- west=sorted(chains(upper),key=len,reverse=True);east=sorted(chains(lower),key=len,reverse=True)
- u,d=west[0],east[0]
+ west=sorted(chains(upper),key=len,reverse=True)
+ # OSM relation 163223 marks way 197725899 as the main stream
+ # and 197725898 as a side stream. Keep that side channel distinct.
+ main=next(w for w in lower if w[1]==197725899)
+ east=list(chains(lower))
+ u=west[0];before=next(q for q in east if q[-1]==main[6][0] and len(q)>100)
+ after=next(q for q in east if q[0]==main[6][-1] and len(q)>100)
+ d=before+main[6][1:]+after[1:]
  a=u.index(list(original[0]));b=d.index(list(original[-1]))
  p=u[:a]+original+d[b+1:]
  assert len(p)>1000 and max(math.dist(x,y) for x,y in zip(p,p[1:]))<5000
+ assert list(p[-1])==[398961,-65312], 'Recheck the Oka–Volga confluence against the source'
  rivers[278][2:]=encode(p)
- for q in west[1:]+east[1:]:add('Ока',3,q)
+ for q in west[1:]+east:
+  if q!=before and q!=after and q!=main[6]:add('Ока',3,q)
  places.sort(key=lambda p:(p[1],-p[2]))
- line=LineString(p);stops=[]
- for city in ('Калуга','Алексин','Таруса','Серпухов','Кашира','Коломна','Рязань'):
-  rec=next(x for x in places if x[0]==city and x[1]<=1)
-  loc=Point(rec[3:]);pos=line.project(loc)
-  print(city,round(pos),round(line.distance(loc)))
-  stops.append([city,pos])
- start=stops[0][1];length=stops[-1][1]-start
- n=math.ceil(length/300);points=[list(map(round,line.interpolate(start+length*i/n).coords[0])) for i in range(n+1)]
- # Route distances follow the same projected metres as the synthesis.
- trip={'id':278,'km':round(length/1000,2),'points':encode(points),'stops':[[s,round((pos-start)/length,6)] for s,pos in stops]}
- data.update(region='ru-oka',revision=9,title='Гидрография · По Оке',source='© OpenStreetMap contributors, OSM France 2026-12-23 / 2026-12-27, https://www.openstreetmap.org/copyright',tour=trip,centerBounds=[-264000,-135000,323000,316000],overview=[29500,90500,610000,475000])
- print('points',len(points),'km',trip['km'],list(map(len,layers)))
- for layer in [0,1,2,3,8]:
-  coords=[p[3:] for p in places] if layer==0 else (v for q in layers[layer] for v in unpack(q[2:] if layer==1 else q))
-  print(layer,LineString(coords).bounds)
+ line=LineString(p)
+ def trip(cities,finish=False):
+  stops=[]
+  for city in cities:
+   rec=next(x for x in places if x[0]==city and x[1]<=1)
+   loc=Point(rec[3:]);pos=line.length if finish and city==cities[-1] else line.project(loc)
+   print(city,round(pos),round(line.distance(loc)),flush=True)
+   stops.append([city,pos])
+  start=stops[0][1];length=stops[-1][1]-start
+  assert all(a[1]<b[1] for a,b in zip(stops,stops[1:]))
+  n=math.ceil(length/300);points=[list(map(round,line.interpolate(start+length*i/n).coords[0])) for i in range(n+1)]
+  return {'id':278,'km':round(length/1000,2),'points':encode(points),'stops':[[s,round((pos-start)/length,6)] for s,pos in stops]}
+ a=trip(('Калуга','Алексин','Таруса','Серпухов','Кашира','Коломна','Рязань'))
+ b=trip(('Рязань','Спасск-Рязанский','Шилово','Касимов','Муром','Павлово','Нижний Новгород'),True)
+ assert unpack(a['points'])[-1]==unpack(b['points'])[0]
+ data.update(region='ru-oka',revision=10,title='Гидрография · По Оке до Волги',source='© OpenStreetMap contributors, OSM France 2026-12-23, 2026-12-25, 2026-12-27, https://www.openstreetmap.org/copyright',tour=a,downstream=b,centerBounds=[-265000,-264000,625000,318000],overview=[180000,27000,920000,605000])
+ print('km',a['km'],b['km'],list(map(len,layers)))
  data.pop('counts',None);data.pop('tiles',None)
- Path('oka.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')))
+ Path('oka10.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')))
 if __name__=='__main__':build()

@@ -275,7 +275,7 @@ class Hydro{
  constructor(sr){
   this.listen=new Float64Array(12).fill(1);
   this.rampStep=1/Math.round(sr*.022);this.mixMask=4095;
-  this.sr=sr;this.seq=0;this.gate=0;this.play=false;this.t=0;this.parts=[];
+  this.sr=sr;this.seq=0;this.wraps=0;this.gate=0;this.play=false;this.t=0;this.parts=[];
   this.f=new Float64Array(12).fill(440);this.v=new Float64Array(12);
   this.tri=new Float64Array(12);this.phase=new Float64Array(12);
   this.fc=1-Math.exp(-1/(sr*.025));this.vc=1-Math.exp(-1/(sr*.005));
@@ -317,8 +317,8 @@ class Hydro{
    this.parts=m.parts
   }
   if(m.t!=null){
-   this.t=m.t;this.left=0;
-   if(!live||m.t===0)this.intro=Math.min(m.t,3)
+   this.t=m.t;this.left=0;this.wraps=0;
+   if(!live)this.intro=Math.min(m.t,3)
   }
   this.play=m.play;this.repeat=m.repeat;this.seq=m.seq
  }
@@ -377,7 +377,7 @@ class Hydro{
    buf[k]=s*master*this.gate*this.edge;
    if(this.play){
     this.t+=1/sr;this.intro+=1/sr;
-    if(this.t>=300){if(this.repeat){this.t-=300;this.morph()}else{this.t=300;this.play=false;this.gate=0}}
+    if(this.t>=300){if(this.repeat){this.t-=300;this.wraps++;this.morph()}else{this.t=300;this.play=false;this.gate=0}}
    }
   }
  }
@@ -645,14 +645,15 @@ function names(){
  $('play').disabled=!playing&&!chosen.length;seek.disabled=!playing&&!chosen.length;
  $('notice').hidden=!!chosen.length;
  $('notice').textContent='Здесь нет русел. Сдвинь карту к воде или отдали её.';
- $('helpText').textContent=touring?'Нажми на город под картой, чтобы перейти к нему. Потяни карту мышью для свободного движения.':(!flow?'Между пересечениями бывает тишина. ':'')+(pins.length?'◆ — закреплённый участок. Нажми ещё раз, чтобы снять закрепление.':'Нажми на реку, чтобы закрепить её в партитуре. Во время звучания можно двигать карту и менять масштаб.')
+ $('helpText').textContent=touring?'Пробел — играть или поставить на паузу. Нажми на город для перехода. Потяни карту мышью для свободного движения.':(!flow?'Между пересечениями бывает тишина. ':'')+(pins.length?'◆ — закреплённый участок. Нажми ещё раз, чтобы снять закрепление.':'Нажми на реку, чтобы закрепить её в партитуре. Во время звучания можно двигать карту и менять масштаб.')
 }
 
 let ac,node,initAudio,send,seq=0,scrubbing=false,liveHz=null,liveGain=null;
-let dirty=true,lastTick=0;
+let dirty=true,lastTick=0,seenWraps=0;
 function deliver(reposition=false){
  if(!send)return;
- const msg={mixMask,seq:++seq,t:reposition||!playing?t:null,play:playing,repeat};
+ const msg={mixMask,seq:++seq,t:reposition||!playing?t:null,play:playing,repeat:repeat||(touring&&chapter===0)};
+ if(msg.t!=null)seenWraps=0;
  if(dirty){
   // A single transferable backing store. No score cloning on the audio thread.
   const packed=new Float32Array(6002*(1+Math.max(-1,...chosen.map(r=>r.slot))));
@@ -665,12 +666,18 @@ function deliver(reposition=false){
 function ui(){
  $('edPlay').setAttribute('aria-label',playing?'Пауза':'Играть');$('edIcon').setAttribute('d',playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3L21 12 6 21Z');
  $('play').setAttribute('aria-label',playing?'Пауза':'Играть');
+ $('play').title=(playing?'Пауза':'Играть')+' · Пробел';
+ $('repeat').title=touring?'Повторять эту часть маршрута':'Повторять';
  $('icon').setAttribute('d',playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3L21 12 6 21Z');
  $('repeat').setAttribute('aria-pressed',repeat)
 }
 function report(m){
  if(!playing||m.seq!==seq||scrubbing)return;
  liveHz=m.f;liveGain=m.v;t=clamp(m.t,0,D);
+ if(m.wraps!==seenWraps){
+  seenWraps=m.wraps;
+  if(touring&&!chapter&&!repeat){selectLeg(1,true);return}
+ }
  if(!m.play){playing=false;ui();$('play').disabled=!chosen.length;if(touring&&cameraTime<D*trip.arrival)travel(true)}
  if(touring&&m.play)travel();
  if(!m.play||performance.now()-lastTick>26){draw();lastTick=performance.now()}
@@ -684,7 +691,7 @@ async function connect(){
     const a=outs[0][0],live=this.raw.play;
     this.raw.block(a);
     if(live&&(!this.raw.play||(this.count+=a.length)>=sampleRate/32)){
-     this.count=0;this.port.postMessage({seq:this.raw.seq,t:this.raw.t,play:this.raw.play,f:this.raw.f,v:this.raw.v})
+     this.count=0;this.port.postMessage({seq:this.raw.seq,t:this.raw.t,wraps:this.raw.wraps,play:this.raw.play,f:this.raw.f,v:this.raw.v})
     }
     return true
    }
@@ -705,7 +712,7 @@ async function connect(){
 }
 async function play(){
  if(!chosen.length)return;
- if(t>=D-.01){t=0;if(touring)travel(true)}
+ if(t>=D-.01){t=0;if(touring){if(!chapter&&!repeat)selectLeg(1);else travel(true)}}
  playing=true;ui();$('status').textContent='';
  try{
   if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});
@@ -717,6 +724,7 @@ async function play(){
 function stop(){playing=false;ui();deliver();$('play').disabled=!chosen.length;draw()}
 function jump(n){t=clamp(n,0,D);liveHz=liveGain=null;deliver(true);if(touring)travel(true);else if(!changing)paint();draw()}
 on('play',()=>playing?stop():play());on('start',()=>jump(0));on('skip',()=>jump(t+10));
+/*KEYBOARD*/
 on('repeat',()=>{repeat=!repeat;ui();deliver()});
 function seekPoint(e){
  let box=$('graph').getBoundingClientRect();
@@ -918,7 +926,7 @@ function search(){
   items.push({s,type,x,y,w,id,rank:(a===text?0:k===0?5:15)+priority})
  }
  if(!text){
-  for(let name of ['Москва','Калуга','Алексин','Таруса','Серпухов','Кашира','Коломна','Рязань','Тула']){
+  for(let name of ['Москва','Калуга','Алексин','Таруса','Серпухов','Кашира','Коломна','Рязань','Касимов','Муром','Нижний Новгород','Владимир','Тула']){
    let p=db.places.find(p=>p[0]===name&&p[1]<=1);
    if(p)found(p[0],'город',p[3],p[4],name==='Москва'?23200:21500,0)
   }

@@ -3,7 +3,7 @@ const root=path.resolve(__dirname,'..'),read=name=>fs.readFileSync(path.join(roo
 const lib=read('src/tiles.js'),main=read('src/main.js');
 const {plan,stitch,exportRows,tileStore}=Function(lib+';return {plan,stitch,exportRows,tileStore}')()
 const {frameRivers,prepare}=Function(main.slice(0,main.indexOf('const tone='))+main.slice(main.indexOf('const D=300'),main.indexOf('class Hydro{'))+';return {frameRivers,prepare}')()
-const base=(fs.existsSync(path.join(root,'public'))?'public':'dist')+'/data/oka-09/',manifest=JSON.parse(read(base+'region.json'));
+const base=(fs.existsSync(path.join(root,'public'))?'public':'dist')+'/data/oka-10/',manifest=JSON.parse(read(base+'region.json'));
 const tile=k=>JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(root,base+k+'.bin'))));
 const readTile=k=>{const [id,data]=tile(k);assert.equal(id,k);return data}
 const atlas=z=>Object.keys(manifest.tiles).filter(k=>k.startsWith(z+'/')).map(readTile);
@@ -25,6 +25,8 @@ function frame(x,y,w,h=w*.84){return {l:x-w*.5,t:y-h*.5,r:x+w*.5,b:y+h*.5,w,h}}
 let seed=732,scores=0,total=0;function random(){return (seed=(seed*1664525+1013904223)>>>0)/4294967296}
 let tests=[frame(0,0,23200),frame(0,0,90000),frame(0,0,88000),frame(3500,15900,391000,335000)];
 for(let i=0;i<80;i++)tests.push(frame(250000*(random()-.5),235000*(random()-.42),650*145**random()));
+tests.push(frame(...manifest.overview));
+for(let i=0;i<18;i++)tests.push(frame(145000+random()*410000,random()*310000-185000,5000+random()*72000));
 for(let i=0;i<tests.length;i++){
  const v=tests[i],{keys,neighbors}=plan(manifest,v),tables=keys.map(readTile),local=stitch(tables,0);
  const repr=rows=>frameRivers(v,rows).map(r=>[r.q.id,r.len,r.my,r.rank,r.p.length]);

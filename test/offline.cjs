@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const pub=fs.existsSync(path.join(root,'public'))?'public/':'dist/';
-const app=read('Hydrography_Oka_09_Offline.html');
+const app=read('Hydrography_Oka_10_Offline.html');
 const find=id=>app.split('<script id="'+id+'" type="application/json">')[1].split('</script>')[0];
 const atlas=JSON.parse(find('localAtlas')),spec=JSON.parse(find('atlasInfo'));
 assert.equal(app.split('<script>').pop(),read(pub+'map.html').split('<script>').pop());

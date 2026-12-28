@@ -34,7 +34,7 @@ function warmLater(){
   if(!desired||activeSet!==desired.signature)return;
   let warm=desired.neighbors;
   if(touring&&playing){
-   const [x,y]=trip.point(Math.min(1,(t+6)/D),width);
+   const [x,y]=!chapter&&!repeat&&t+6>D?chapters[1].point((t+6-D)/D,width):trip.point(Math.min(1,(t+6)/D),width);
    const ahead=plan(region,{l:x-v.w/2,r:x+v.w/2,t:y-v.h/2,b:y+v.h/2});
    warm=[...new Set([...ahead.keys,...warm])].filter(k=>!desired.keys.includes(k)).slice(0,5)
   }

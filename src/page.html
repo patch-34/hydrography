@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru" ><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Гидрография · По Оке</title>
+<title>Гидрография · По Оке до Волги</title>
 <meta name="theme-color" content="#e1e4e7"><style>
 @font-face{font-family:Atlas;src:url(title.woff)}@font-face{font-family:Plex;src:url(body.woff)}
 :root{--paper:#f8f7ee;--ink:#153c36;--sub:#536860;--edge:#c6ccbd;--rust:#984523;--light:#e7eadf}
@@ -400,13 +400,17 @@ header .brand b svg{width:37px;height:23px}
 #rail button:hover,#rail button[aria-current=step]{color:var(--active);text-decoration:underline;text-underline-offset:4px}
 @media(max-width:990px){#rail button{position:absolute;left:var(--stop);transform:translateX(-50%);white-space:nowrap;font-size:11px}#sail{padding:5px 7px}#sail svg{display:none}}
 @media(max-width:895px){#panel #areaTitle{display:none}#rail{gap:10px}#rail button{font-size:10px}}
+#panel #switchLeg{border-bottom:1px solid var(--edge);color:var(--active);white-space:nowrap;padding:0 0 1px}
+#panel .topline{min-height:22px}
+#panel .topline .cap{white-space:nowrap;letter-spacing:.06em}
+#panel #switchLeg:hover{border-color:currentColor}
 </style></head>
 <body><main>
 <header><div class="brand"><b><svg viewBox="0 0 42 24"><path d="M0 6C16 6 21 -5 42 6M0 12C16 12 21 1 42 12M0 18C16 18 21 7 42 18"/></svg></b><span>Гидрография</span></div>
-<nav><button id="sail" type="button" aria-pressed="false" title="Пять минут по Оке от Калуги до Рязани"><svg viewBox="0 0 24 24"><path d="M4 17c0-6 16-2 16-9 0-4-8-5-10-1"/><circle cx="4" cy="19" r="2"/><circle cx="8" cy="7" r="2"/></svg><span>По Оке</span></button><button id="paletteBtn" aria-label="Оформление" aria-controls="editorBox" aria-expanded="true" title="Оформление"><svg viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Оформление</span></button>
+<nav><button id="sail" type="button" aria-pressed="false" title="Десять минут по Оке от Калуги до Нижнего Новгорода"><svg viewBox="0 0 24 24"><path d="M4 17c0-6 16-2 16-9 0-4-8-5-10-1"/><circle cx="4" cy="19" r="2"/><circle cx="8" cy="7" r="2"/></svg><span>По Оке</span></button><button id="paletteBtn" aria-label="Оформление" aria-controls="editorBox" aria-expanded="true" title="Оформление"><svg viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Оформление</span></button>
 <a id="old" href="index.html">Пять этюдов</a><button id="help" aria-label="Как слушать"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.8 2.4c-1.2.8-1.8 1-1.8 2.6m0 3v.2"/></svg><span>Как слушать</span></button></nav></header>
 <article>
-<section id="map" aria-label="Карта рек Москвы, Московской, Калужской, Тульской и Рязанской областей">
+<section id="map" aria-label="Карта рек от Москвы и Калуги до Нижнего Новгорода">
 <canvas id="base" tabindex="0" aria-label="Карта рек. Стрелки сдвигают карту, плюс и минус меняют масштаб."></canvas><canvas id="moving" aria-hidden="true"></canvas>
 <div class="tools"><div id="find"><label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" aria-label="Найти место или реку" placeholder="Город, река, метро" type="search" autocomplete="off"></label><div id="results" hidden></div></div>
 <div class="zoom"><button id="plus" aria-label="Приблизить"><svg viewBox="0 0 24 24"><path d="M4 12H20M12 4v16"/></svg></button><button id="minus" aria-label="Отдалить"><svg viewBox="0 0 24 24"><path d="M4 12H20"/></svg></button></div></div>
@@ -414,17 +418,17 @@ header .brand b svg{width:37px;height:23px}
 <div id="tripBar" hidden><div id="rail" role="group" aria-label="Перейти к городу на Оке"></div></div>
 <div id="tileNote" role="status" hidden><span id="tileText"></span><button id="retry" hidden>Повторить</button></div><div id="notice">Открываю карту…</div></section>
 <section id="panel">
-<div class="topline"><span class="cap" id="region">Свободная карта</span><button id="overview"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></svg>Вся карта</button></div>
+<div class="topline"><span class="cap" id="region">Свободная карта</span><button id="switchLeg" hidden>К Волге →</button><button id="overview"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></svg>Вся карта</button></div>
 <h1 id="areaTitle">Москва</h1>
 <div class="line"><div class="seg" id="mode" role="group" aria-label="Чтение"><button aria-pressed="true">По руслам</button><button aria-pressed="false">Вертикаль</button></div><div class="seg" id="tune" role="group" aria-label="Строй"><button aria-pressed="false">Свободно</button><button aria-pressed="true">Лад</button></div></div>
 <div id="graph"><canvas id="score"></canvas><canvas id="head"></canvas><span id="pin"></span><input type="range" aria-label="Позиция" min="0" max="300" step=".1" value="0" id="seek"></div><div id="timeLine"></div>
-<div class="timebar"><div class="flex"><button id="start" aria-label="В начало"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 5V19M19 5L8 12l11 7Z"/></svg></button><button id="play" disabled aria-label="Играть"><svg viewBox="0 0 24 24"><path id="icon" d="M6 3L21 12 6 21Z"/></svg></button><button id="skip" aria-label="Вперёд на 10 секунд"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M20 11A8 8 0 1 0 18 17"/><text x="6" y="15.5" font-size="9" stroke="none" fill="currentColor">10</text></svg></button></div>
+<div class="timebar"><div class="flex"><button id="start" aria-label="В начало"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 5V19M19 5L8 12l11 7Z"/></svg></button><button id="play" aria-keyshortcuts="Space" disabled aria-label="Играть"><svg viewBox="0 0 24 24"><path id="icon" d="M6 3L21 12 6 21Z"/></svg></button><button id="skip" aria-label="Вперёд на 10 секунд"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M20 11A8 8 0 1 0 18 17"/><text x="6" y="15.5" font-size="9" stroke="none" fill="currentColor">10</text></svg></button></div>
 <div id="time"><b id="clock">00:00</b><span> / 05:00</span></div><button id="repeat" aria-pressed="false" aria-label="Повторять"><svg viewBox="0 0 24 24"><path d="M19 10V7H4m3-3L4 7l3 3M5 14v3h15m-3 3 3-3-3-3"/></svg></button></div>
 <div id="status" role="status"></div>
 <div class="flex" id="count"><span class="cap" id="summary"></span><button id="reset" hidden>Открепить</button><label class="limitBox">Лимит <select id="polyphony" aria-label="Лимит голосов"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
 <div id="voices"></div><div id="mixLegend" hidden><span><b>S</b> Соло</span><span><b>M</b> Заглушить</span><button type="button" id="clearMix" title="Снять соло и заглушение со всех рек">Сбросить S/M</button></div><p id="helpText"></p>
 </section></article>
-<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a><button id="download">Данные карты ↓</button></span><span>Patch34 &nbsp; / &nbsp; Гидрография &nbsp; 09 &nbsp; / &nbsp; Ока</span></footer></main>
+<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a><button id="download">Данные карты ↓</button></span><span>Patch34 &nbsp; / &nbsp; Гидрография &nbsp; 10 &nbsp; / &nbsp; Ока и Волга</span></footer></main>
 <aside id="editorBox" aria-label="Редактор оформления">
 <div id="edTop">
 <div id="edHandle" title="Перетащи панель"><svg viewBox="0 0 12 18"><path d="M3 3h.1M9 3h.1M3 9h.1M9 9h.1M3 15h.1M9 15h.1" stroke-width="3"/></svg>Оформление</div>
@@ -452,7 +456,7 @@ header .brand b svg{width:37px;height:23px}
 <textarea id="edCode" aria-label="JSON оформления" spellcheck="false" maxlength="64000"></textarea><p id="edMessage" role="status"></p>
 <div class="eFiles"><button id="edCopy">Скопировать</button><button id="edPaste">Применить</button></div></dialog>
 <dialog id="about"><div class="flex"><h2>Как слушать</h2><button id="close" aria-label="Закрыть">×</button></div>
-<p><b>По Оке.</b> Выбери «По Оке» и нажми «Играть». За пять минут карта пройдёт от Калуги до Рязани. Нажми на название города под картой, чтобы перейти к нему. Последние десять секунд карта задержится у Рязани. Расстояния приблизительные. Можно менять масштаб и слушать Оку соло. Чтобы перейти к свободной карте, потяни её мышью. При включении маршрута на ходу сохранится текущая позиция плеера.</p>
+<p><b>По Оке.</b> Выбери «По Оке» и нажми пробел или «Играть». Пробел также ставит воспроизведение на паузу. Первые пять минут карта идёт от Калуги до Рязани, следующие пять — до впадения Оки в Волгу в Нижнем Новгороде. В Рязани плеер автоматически переведёт шкалу на вторую часть. Включи повтор, чтобы остаться в выбранной части. Нажми на название города под картой, чтобы перейти к нему. Последние десять секунд карта задержится у слияния рек. Расстояния приблизительные. Можно менять масштаб и слушать Оку соло. Чтобы перейти к свободной карте, потяни её мышью. При включении маршрута на ходу сохранится текущая позиция плеера.</p>
 <p>Найди место по названию или перетащи карту. Чтобы вернуться к исходному виду, выбери город Москву в поиске. Меняй масштаб колесом, кнопками или двумя пальцами. Нажми ▶ и двигай карту во время звучания. Музыка будет постепенно меняться. По умолчанию пятиминутная партитура повторяется. Повтор можно выключить кнопкой справа от времени.</p>
 <p><!--BACKEND--> При движении карты звучит прежняя партитура, пока следующий участок не будет готов. Затем голоса плавно переходят к новым высотам.</p>
 <p><b>Как услышать одну реку.</b> Нажми S рядом с её названием. Можно выбрать несколько рек. Кнопка M заглушает голос. Повторное нажатие снимает выбор. Остальные голоса сохраняют свою громкость. Чтобы вернуть все голоса, нажми «Сбросить S/M».</p>
@@ -462,7 +466,7 @@ header .brand b svg{width:37px;height:23px}
 <p><b>Вертикаль.</b> Линия идёт с запада на восток. Если пересечений несколько, голос следует за ближайшим к предыдущей высоте. В промежутках он затихает. Можно услышать паузы.</p>
 <p><b>Свободно.</b> Чем севернее точка в окне, тем выше звук. От нижней границы до верхней 2½ октавы. <b>Лад</b> мягко притягивает звук к ре-мажорной пентатонике. На поворотах остаётся больше свободного движения. В обоих режимах слышны плавные скольжения.</p>
 <p>Каждой реке соответствует один голос синтезатора. Значок рядом с названием показывает форму волны — синус, треугольник или пилу. График показывает высоту звука. Чтобы перемотать пьесу, проведи по графику.</p>
-<p>Карта собрана из <a href="https://download.openstreetmap.fr/extracts/russia/central_federal_district/" target="_blank" rel="noopener">выгрузок OSM France</a> от 23 и 27 декабря 2026 года. Включены реки, ручьи и каналы, в том числе подземные. Геометрия упрощена. Озёра, дороги и леса служат ориентирами. Охват включает Москву, Московскую, Калужскую, Тульскую и Рязанскую области. Подробность зависит от исходных данных.</p></dialog>
+<p>Карта собрана из <a href="https://download.openstreetmap.fr/extracts/russia/central_federal_district/" target="_blank" rel="noopener">выгрузок OSM France</a> и <a href="https://download.openstreetmap.fr/extracts/russia/volga_federal_district/" target="_blank" rel="noopener">Приволжского округа</a> от 23, 25 и 27 декабря 2026 года. Включены реки, ручьи и каналы, в том числе подземные. Геометрия упрощена. Озёра, дороги и леса служат ориентирами. Охват включает Москву, Московскую, Калужскую, Тульскую, Рязанскую, Владимирскую и Нижегородскую области. Подробность зависит от исходных данных.</p></dialog>
 <!--REGION-->
 <script>/*APP*/</script>
 <!--

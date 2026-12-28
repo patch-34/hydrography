@@ -1,6 +1,6 @@
 // Regular distance samples along the Oka. Use a short symmetric average so
 // the camera follows the bends without snapping to each line segment.
-function journey(spec){
+function journey(spec,tail=0){
  const path=[];let x=0,y=0;
  for(let i=0;i<spec.points.length;i+=2){
   x+=spec.points[i];y+=spec.points[i+1];path.push([x,y])
@@ -10,27 +10,29 @@ function journey(spec){
   const radius=Math.min(6,Math.max(1,Math.round(w/7500)));
   let x=0,y=0,total=0;
   for(let k=-radius;k<=radius;k++){
-   const u=clamp(a+k,0,path.length-1),j=Math.min(path.length-2,Math.floor(u));
+   const u=a+k*Math.min(1,a/radius,(path.length-1-a)/radius),j=Math.min(path.length-2,Math.floor(u));
    const weight=radius+1-Math.abs(k);
    x+=mix(path[j][0],path[j+1][0],u-j)*weight;
    y+=mix(path[j][1],path[j+1][1],u-j)*weight;total+=weight
   }
   return [x/total,y/total]
  }
- // Leave ten seconds on the final view for the tail and for direct seeks to Ryazan.
- const arrival=(D-10)/D;
+ // Only the final chapter has a stationary coda at the confluence.
+ const arrival=(D-tail)/D;
  function distanceAt(f){return clamp(f/arrival,0,1)}
  return {point,distanceAt,arrival,stops:spec.stops,km:spec.km,id:spec.id}
 }
-const trip=journey(region.tour);
+const chapters=[journey(region.tour),journey(region.downstream,10)];
+let chapter=location.hash==='#volga'?1:0,trip=chapters[chapter];
+const switchLeg=$('switchLeg');
 const tripBar=$('tripBar'),sail=$('sail'),rail=$('rail'),heading=$('areaTitle');
-let touring=location.hash==='#oka',savedRepeat=repeat,leg=-1,scoreTime=-10,cameraTime=-10;
+let touring=location.hash==='#oka'||location.hash==='#volga',savedRepeat=repeat,leg=-1,scoreTime=-10,cameraTime=-10;
 function setHash(){
- const hash=touring?'#oka':'';
+ const hash=touring?(chapter?'#volga':'#oka'):'';
  if(location.hash!==hash)try{history.replaceState(null,'',location.pathname+location.search+hash)}catch{}
 }
 function caption(){
- $('region').textContent=touring?'ПО ОКЕ · '+Math.round(trip.km*trip.distanceAt(t/D))+' / '+Math.round(trip.km)+' КМ':'Свободная карта';
+ $('region').textContent=touring?(chapter?'II · ':'I · ')+Math.round(trip.km*trip.distanceAt(t/D))+' / '+Math.round(trip.km)+' КМ':'Свободная карта';
 }
 function placeTitle(){
  if(touring||!searchReady)return;
@@ -46,7 +48,10 @@ function tourUI(){
  sail.setAttribute('aria-pressed',touring);
  sail.querySelector('span').textContent=touring?'Выйти из маршрута':'По Оке';
  tripBar.hidden=!touring;$('map').classList.toggle('travelling',touring);
- heading.textContent=touring?'Калуга — Рязань':'Реки и ручьи';
+ heading.textContent=touring?(chapter?'Рязань — Волга':'Калуга — Рязань'):'Реки и ручьи';
+ switchLeg.hidden=!touring;
+ switchLeg.textContent=chapter?'← К Калуге':'К Волге →';
+ switchLeg.title=chapter?'К началу маршрута в Калуге':'Из Рязани до Нижнего Новгорода';
  caption();placeTitle();ui()
 }
 function progress(){
@@ -74,24 +79,39 @@ function leaveRoute(){
  touring=false;repeat=savedRepeat;generation++;setHash();tourUI();deliver();
  resize()
 }
-function startRoute(){
- if(touring)return;
+function makeRail(){
+ rail.replaceChildren();leg=-1;
+ for(const [name,f] of trip.stops){
+  const b=document.createElement('button');b.type='button';
+  b.textContent=name==='Спасск-Рязанский'?'Спасск':name==='Нижний Новгород'?'Нижний':name;
+  const at=f*D*trip.arrival;
+  b.title=name+' · '+fmt(at);b.setAttribute('aria-label',name);
+  b.onclick=()=>{if(!chapter&&f===1)selectLeg(1);else jump(at)};
+  b.style.setProperty('--stop',100*f+'%');rail.append(b)
+ }
+}
+function selectLeg(index,continuous=false){
  if(changing)finish();
- touring=true;savedRepeat=repeat;repeat=false;generation++;pins=[];targetId=null;
- if(!playing){t=0;liveHz=liveGain=null}
- width=28500;[cx,cy]=trip.point(t/D,width);
- setHash();tourUI();deliver();resize();travel(true)
+ const joining=!touring;
+ if(joining){touring=true;savedRepeat=repeat;repeat=false;width=28500}
+ chapter=index;trip=chapters[chapter];generation++;pins=[];targetId=null;
+ if(!continuous&&!(joining&&playing)){t=0;liveHz=liveGain=null}
+ [cx,cy]=trip.point(t/D,width);
+ makeRail();setHash();tourUI();progress();
+ // Natural rollover keeps the worklet clock and oscillator phases intact.
+ deliver(!continuous&&!joining);
+ if(joining)resize();
+ travel(true)
 }
-sail.onclick=()=>touring?leaveRoute():startRoute();
-window.addEventListener('hashchange',()=>location.hash==='#oka'?startRoute():leaveRoute());
-for(const [name,f] of trip.stops){
- const b=document.createElement('button');b.type='button';b.textContent=name;
- b.title=name+' · '+fmt(f*D*trip.arrival);b.onclick=()=>jump(f*D*trip.arrival);
- b.style.setProperty("--stop",100*f+"%");rail.append(b)
-}
+switchLeg.onclick=()=>selectLeg(1-chapter);
+sail.onclick=()=>touring?leaveRoute():selectLeg(0);
+window.addEventListener('hashchange',()=>{
+ if(location.hash==='#oka'||location.hash==='#volga')selectLeg(location.hash==='#volga'?1:0);
+ else leaveRoute()
+});
 function itinerary(){
  if(touring){
-  repeat=false;width=28500;[cx,cy]=trip.point(0,width);progress()
+  repeat=false;width=28500;[cx,cy]=trip.point(0,width);makeRail();progress()
  }
  tourUI()
 }
