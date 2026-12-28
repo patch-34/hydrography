@@ -1025,7 +1025,43 @@ $('find').onkeydown=e=>{
  }
 };
 document.addEventListener('pointerdown',e=>{if(!$('find').contains(e.target)&&!res.hidden)closeSearch()});
-on('help',()=>$('about').showModal());on('close',()=>$('about').close());
+function bindGuide(){
+ const dialog=$('about'),tabs=[...dialog.querySelectorAll('[role=tab]')];
+ const panel=tab=>$(tab.getAttribute('aria-controls'));
+ function select(tab){
+  for(const item of tabs){
+   const active=item===tab;
+   item.setAttribute('aria-selected',String(active));
+   item.tabIndex=active?0:-1;
+   panel(item).hidden=!active
+  }
+ }
+ function open(tab){
+  select(tab);
+  dialog.showModal();
+  panel(tab).scrollTop=0;
+  tab.focus({preventScroll:true})
+ }
+ for(const [i,tab] of tabs.entries()){
+  tab.onclick=()=>select(tab);
+  tab.onkeydown=e=>{
+   const next={ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[e.key];
+   if(!Number.isInteger(next)||e.ctrlKey||e.altKey||e.metaKey)return;
+   e.preventDefault();
+   select(tabs[next]);tabs[next].focus()
+  }
+ }
+ on('help',()=>open($('listenTab')));
+ on('projectLink',()=>open($('projectTab')));
+ on('authorLink',()=>open($('authorTab')));
+ on('close',()=>dialog.close());
+ dialog.addEventListener('click',e=>{
+  if(e.target!==dialog)return;
+  const box=dialog.getBoundingClientRect();
+  if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close()
+ })
+}
+bindGuide();
 on('download',downloadData);
 function resize(){
  let [w,h]=listening.measure(),g=$('graph').clientWidth,b=$('graph').clientHeight;

@@ -444,11 +444,52 @@ header .brand b svg{width:37px;height:23px}
 @media(max-width:1050px){#terrainMode button{padding:0 8px}#terrainMode svg{display:block}#terrainMode span{display:none}}
 @media(max-width:895px){#terrainMode button{height:38px}}
 @media(max-width:420px){#map .tools{gap:4px}#terrainMode button{padding:0 5px}}
+/* Listening guide */
+#credits{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;font-size:.875rem}
+#authorLink{text-decoration:underline;text-underline-offset:4px;color:var(--ink);min-height:28px}
+#authorLink:hover{color:var(--rust)}
+#about{width:min(46rem,94vw);height:min(39rem,88svh);max-height:92svh;max-width:96vw;padding:0;overflow:hidden;font-size:1rem;line-height:1.55;--inset:clamp(1rem,4vw,3rem)}
+#about[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#about::backdrop{background:rgba(18,32,41,.5)}
+.guideBar,.guideBar [role=tablist]{display:flex;align-items:center}
+.guideBar{justify-content:space-between;border-bottom:1px solid var(--edge);background:var(--paper);padding:0 1rem 0 var(--inset);gap:.5rem}
+.guideBar [role=tablist]{gap:clamp(.8rem,3vw,2rem)}
+#about [role=tab]{font-size:1rem;width:auto;height:auto;min-height:3.75rem;line-height:1.25;position:relative;color:var(--sub)}
+#about [role=tab][aria-selected=true]{color:var(--ink)}
+#about [role=tab][aria-selected=true]::after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--rust)}
+#about [role=tab]:hover,#about a,#about summary:hover{color:var(--rust)}
+#close{flex:none}
+#about [role=tabpanel]{padding:2rem var(--inset) 2.5rem;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+#about h2{font:normal clamp(2rem,4vw,2.75rem)/1.1 Atlas,Georgia,serif;letter-spacing:-.025em;text-wrap:balance;margin:0 0 1.2rem}
+#about p{margin:0 0 .92rem;text-wrap:pretty}
+#about kbd{font:inherit;font-size:.9em;border:1px solid var(--edge);padding:0 .32em .04em;background:var(--paper);border-radius:3px}
+#about details,.guideLinks a{border-top:1px solid var(--edge)}
+#about details:last-child,.guideLinks{border-bottom:1px solid var(--edge)}
+#about details:first-of-type,.guideLinks{margin-top:1.55rem}
+#about summary,.guideLinks a{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.86rem 0;cursor:pointer;line-height:1.4}
+#about summary{list-style:none}
+#about summary::-webkit-details-marker{display:none}
+#about summary::after{content:"+";font:1.3rem/1 Arial;color:var(--rust)}
+#about details[open]>summary{color:var(--rust)}
+#about details[open]>summary::after{content:"−"}
+#about details p{color:var(--sub)}
+#about [role=tabpanel]:focus-visible,#about [role=tab]:focus-visible{outline:2px solid var(--rust);outline-offset:-3px}
+#about .guideLinks a{color:var(--ink);text-decoration:none;flex-wrap:wrap;row-gap:.25rem}
+.guideLinks b{font-weight:400;color:var(--rust);text-decoration:underline;text-underline-offset:4px}
+.guideLinks a:hover span{text-decoration:underline}
+@media(max-width:895px){#projectLink{display:none}}
+@media(max-width:520px){
+ .guideBar{padding:0 .4rem 0 .8rem;gap:.15rem}
+ .guideBar [role=tablist]{gap:.8rem}
+ #about [role=tab]{font-size:.875rem;min-height:3.25rem}
+ #about #close{width:2rem}
+ #about [role=tabpanel]{padding-block:1.4rem}
+}
 </style></head>
 <body><main>
 <header><div class="brand"><b><svg viewBox="0 0 42 24"><path d="M0 6C16 6 21 -5 42 6M0 12C16 12 21 1 42 12M0 18C16 18 21 7 42 18"/></svg></b><span>Гидрография</span></div>
 <nav><button id="sail" hidden type="button" aria-pressed="false" title="Десять минут по Оке от Калуги до Нижнего Новгорода"><svg viewBox="0 0 24 24"><path d="M4 17c0-6 16-2 16-9 0-4-8-5-10-1"/><circle cx="4" cy="19" r="2"/><circle cx="8" cy="7" r="2"/></svg><span>По Оке</span></button><button type="button" id="share" aria-label="Поделиться участком" title="Скопировать ссылку на этот участок и момент звучания"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5l5-5M8.5 9.5l-3 3a4.25 4.25 0 0 0 6 6l3-3M15.5 14.5l3-3a4.25 4.25 0 0 0-6-6l-3 3"/></svg><span>Поделиться</span></button><button id="paletteBtn" aria-label="Оформление" aria-controls="editorBox" aria-expanded="true" title="Оформление"><svg viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Оформление</span></button>
-<button id="help" aria-label="Как слушать"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.8 2.4c-1.2.8-1.8 1-1.8 2.6m0 3v.2"/></svg><span>Как слушать</span></button></nav></header>
+<button id="help" aria-label="Как слушать" aria-haspopup="dialog" aria-controls="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.8 2.4c-1.2.8-1.8 1-1.8 2.6m0 3v.2"/></svg><span>Как слушать</span></button><button type="button" id="projectLink" aria-haspopup="dialog" aria-controls="about">О проекте</button></nav></header>
 <article>
 <section id="map" aria-label="Карта рек России">
 <div id="mapSize" aria-hidden="true"></div><canvas id="base" tabindex="0" aria-label="Карта рек. Стрелки сдвигают карту, плюс и минус меняют масштаб."></canvas><canvas id="moving" aria-hidden="true"></canvas>
@@ -477,7 +518,7 @@ header .brand b svg{width:37px;height:23px}
 <div class="flex" id="count"><span class="cap" id="summary"></span><button id="reset" hidden>Открепить</button><label class="limitBox">Лимит <select id="polyphony" aria-label="Лимит голосов"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
 <div id="voices"></div><div id="mixLegend" hidden><span><b>S</b> Соло</span><span><b>M</b> Заглушить</span><button type="button" id="clearMix" title="Снять соло и заглушение со всех рек">Сбросить S/M</button></div><p id="helpText"></p>
 </section></article>
-<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> · <a target="_blank" rel="noopener" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф Mapzen</a><button id="download">Данные участка ↓</button></span><span>Patch34 &nbsp; / &nbsp; Гидрография &nbsp; 16 &nbsp; / &nbsp; Свободная карта</span></footer></main>
+<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> · <a target="_blank" rel="noopener" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф Mapzen</a><button id="download">Данные участка ↓</button></span><span id="credits"><button id="authorLink" type="button" aria-haspopup="dialog" aria-controls="about">Алексей Воробьёв / patch34</button><span>Гидрография · 16</span></span></footer></main>
 <aside id="editorBox" aria-label="Редактор оформления">
 <div id="edTop">
 <div id="edHandle" title="Перетащи панель"><svg viewBox="0 0 12 18"><path d="M3 3h.1M9 3h.1M3 9h.1M9 9h.1M3 15h.1M9 15h.1" stroke-width="3"/></svg>Оформление</div>
@@ -507,23 +548,72 @@ header .brand b svg{width:37px;height:23px}
 <div id="shareStatus" role="status" aria-live="polite" hidden></div>
 <dialog id="shareFallback" aria-labelledby="shareTitle"><div class="flex"><h2 id="shareTitle">Ссылка на участок</h2><button id="shareClose" aria-label="Закрыть">×</button></div>
 <p>Браузер не дал скопировать ссылку автоматически. Нажми ⌘C или Ctrl+C.</p><input id="shareURL" type="text" readonly aria-label="Ссылка на выбранный участок"></dialog>
-<dialog id="about"><div class="flex"><h2>Как слушать</h2><button id="close" aria-label="Закрыть">×</button></div>
-<p>Найди место по названию или перетащи карту. Чтобы вернуться к исходному виду, выбери город Москву в поиске. Меняй масштаб колесом, кнопками или двумя пальцами. Нажми пробел или ▶. Точки движутся по руслам, а карта остаётся на месте. Если передвинуть карту во время прослушивания, голоса плавно перейдут к новому участку. Чтобы сделать паузу, нажми пробел ещё раз. По умолчанию пятиминутная партитура повторяется. Повтор можно выключить кнопкой справа от времени.</p>
-<p id="speedHelp"><b>Скорость.</b> Меняй её во время прослушивания. На 1× весь участок звучит пять минут, на 24× — 12,5 секунды. Под словом «Скорость» указана длительность прохода. Счётчик над кнопками показывает позицию в пятиминутной партитуре. Скорость меняет темп движения точек и вертикальной линии. Высота звука по-прежнему зависит от положения на карте.</p>
-<p><b>Вид карты.</b> На физической карте низины зелёные, возвышенности охристые, горы коричневые, самые высокие вершины светлые. В режиме «Отмывка» видны свет и тени на склонах. «Светлая» убирает рельеф. Отрегулировать его интенсивность можно в редакторе на вкладке «Карта». Вид карты не влияет на звук.</p>
-<p><b>Высоты.</b> В карту встроен обзорный рельеф и подробные фрагменты вокруг избранных мест. В сетевой версии при приближении дополнительные данные высот могут загружаться с сервера Mapzen Terrain Tiles на Amazon S3. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Источники</a> включают USGS (SRTM, GMTED2010), NOAA (ETOPO1), EU-DEM (Copernicus, при финансировании ЕС), © Kartverket и ArcticDEM (DigitalGlobe, Inc., NSF 1043681, 1559691, 1542736).</p>
-<p><b>Поделиться.</b> Кнопка вверху копирует ссылку на текущий кадр, скорость, оформление и звучание. У получателя карта откроется на паузе. Пробел запустит музыку с сохранённой позиции. На другом экране поля вокруг кадра исчезнут при перемещении или изменении масштаба.</p>
-<p><b>Как выбираются голоса.</b> Сначала звучат закреплённые участки. У длинных видимых русел с большим размахом с запада на восток больше шансов попасть в основные шесть голосов. Дополнительные голоса подхватывают малые реки в разных частях карты. При сильном отдалении мелкие русла исчезают из данных карты.</p>
-<p><!--BACKEND--> При движении карты звучит прежняя партитура, пока следующий участок не будет готов. Затем голоса плавно переходят к новым высотам.</p>
-<p><b>Как услышать одну реку.</b> Нажми S рядом с её названием. Можно выбрать несколько рек. Кнопка M заглушает голос. Повторное нажатие снимает выбор. Остальные голоса сохраняют свою громкость. Чтобы вернуть все голоса, нажми «Сбросить S/M».</p>
-<p>Выбор действует до перезагрузки страницы. Соло работает, пока выбранная река есть в списке. Когда она вернётся, соло включится снова. У одноимённых русел общая настройка.</p>
-<p><b>От 1 до 12 голосов.</b> Лимит задаёт максимум. Если в кадре две реки, плеер покажет две строки. Первые шесть мест получают преимущественно длинные участки. Для остальных плеер ищет короткие русла в разных частях карты и играет их тише. По умолчанию лимит равен восьми.</p><p>Нажми на русло или название в списке, чтобы закрепить реку, пока она видна. При полном наборе закреплений новая река заменит самое раннее закрепление. Из одноимённых русел выбирается одно.</p>
-<p><b>По руслам.</b> Точки проходят видимые участки по направлению линий на карте. При скорости 1× каждая проходит свою длину за пять минут. Это музыкальное время, скорость воды здесь не измеряется.</p>
-<p><b>Вертикаль.</b> Линия идёт с запада на восток. Если пересечений несколько, голос следует за ближайшим к предыдущей высоте. В промежутках он затихает. Можно услышать паузы.</p>
-<p><b>Свободно.</b> Чем севернее точка в окне, тем выше звук. От нижней границы до верхней 2½ октавы. <b>Лад</b> мягко притягивает звук к ре-мажорной пентатонике. На поворотах остаётся больше свободного движения. В обоих режимах слышны плавные скольжения.</p>
-<p>Каждой реке соответствует один голос синтезатора. Значок рядом с названием показывает форму волны — синус, треугольник или пилу. График показывает высоту звука. Чтобы перемотать пьесу, проведи по графику.</p>
-<p>«Вся карта» показывает реки от Калининграда до Чукотки. Нажми на пустое поле поиска, чтобы выбрать один из десяти участков. Приближай карту, чтобы услышать небольшие реки, каналы и ручьи, включая подземные. Озёра, леса и дороги служат ориентирами.</p>
-<p>Карта собрана по <a href="https://download.openstreetmap.fr/extracts/russia/" target="_blank" rel="noopener">выгрузкам OSM France</a> за декабрь 2026 года. Геометрия упрощена. Полнота зависит от разметки OpenStreetMap. Кнопка «Данные участка» сохраняет объекты текущего вида в его детализации. <a href="https://github.com/patch-34/hydrography" target="_blank" rel="noopener">Исходные данные и код проекта</a>.</p></dialog>
+<dialog id="about" aria-label="Гидрография">
+<div class="guideBar">
+<div role="tablist" aria-label="Разделы">
+<button type="button" id="listenTab" role="tab" aria-controls="listenPage" aria-selected="true">Как слушать</button>
+<button type="button" id="projectTab" role="tab" aria-controls="projectPage" aria-selected="false" tabindex="-1">О проекте</button>
+<button type="button" id="authorTab" role="tab" aria-controls="authorPage" aria-selected="false" tabindex="-1">Об авторе</button>
+</div>
+<button id="close" type="button" aria-label="Закрыть" title="Закрыть (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+</div>
+<div role="tabpanel" id="listenPage" aria-labelledby="listenTab" tabindex="0">
+<h2>Начни с одной реки</h2>
+<p>Нажми <kbd>Пробел</kbd>, а затем <kbd>S</kbd> рядом с названием любой реки. Останется один голос. Найди на карте точку с тем же номером и проследи за ней до первого поворота.</p>
+<p>Чем севернее точка, тем выше звук. На повороте к югу мелодия пойдёт вниз. Если русло тянется с запада на восток почти по прямой, одна нота может звучать очень долго.</p>
+<p>Попробуй переключиться с «Лада» на «Свободно» и пройти тот же изгиб ещё раз. Вернуться к нужному месту можно щелчком по графику. Чтобы услышать остальные реки, снова нажми <kbd>S</kbd>.</p>
+<details><summary>Как найти реку и менять масштаб</summary>
+<p>Введи в поиске название реки или города. Если нажать на пустое поле, появятся десять участков карты на выбор. Попробуй выбрать Марково на Чукотке и послушать, как петляет Анадырь.</p>
+<p>Двигай карту мышью, меняй масштаб колёсиком или кнопками «+» и «−». Приблизь карту, чтобы услышать ручьи и небольшие притоки. «Вся карта» покажет Россию от Калининграда до Чукотки.</p>
+<p>Можно перемещаться прямо во время прослушивания. Пока новый участок загружается, звучит прежний. Затем голоса плавно переходят к новой партитуре.</p></details>
+<details><summary>Как читать карту и график</summary>
+<p><strong>По руслам.</strong> Каждая точка проходит видимую часть своей реки за одно и то же время. Чем длиннее участок, тем быстрее движется точка. Скорость течения воды здесь роли не играет.</p>
+<p><strong>Вертикаль.</strong> Линия идёт слева направо. Река звучит там, где линия пересекает русло. Если пересечений несколько, голос выбирает ближайшее по высоте к предыдущему. Между пересечениями слышны паузы.</p>
+<p>Цвет линии на графике совпадает с цветом точки. По горизонтали идёт время, по вертикали меняется высота звука. В списке рядом с названием реки видны форма волны и частота в герцах.</p></details>
+<details><summary>Чем отличаются «Лад» и «Свободно»</summary>
+<p>В режиме «Свободно» голос плавно следует за изгибами русла. Между нижним и верхним краями карты две с половиной октавы.</p>
+<p>В режиме «Лад» звук тяготеет к пяти нотам ре-мажорной пентатоники. На прямых участках это особенно заметно. На крутых поворотах у голоса больше свободы.</p></details>
+<details><summary>Как менять скорость, перематывать и ставить на паузу</summary>
+<p id="speedHelp">На скорости 1× один проход занимает пять минут. На скорости 24× он длится всего 12,5 секунды. Чем быстрее движутся точки, тем легче уловить мелодию. Высота звука в каждой точке остаётся прежней.</p>
+<p>Под словом «Скорость» указана длительность прохода. Счётчик и кнопка перемотки на десять секунд работают по времени пятиминутной партитуры. По графику можно перемещаться мышью.</p>
+<p>Пробел запускает музыку и ставит её на паузу. По умолчанию музыка повторяется. Кнопка справа от счётчика отключает повтор.</p></details>
+<details><summary>Соло, заглушение и закрепление рек</summary>
+<p><kbd>S</kbd> оставляет только выбранные голоса. Можно включить соло у нескольких рек сразу. <kbd>M</kbd> заглушает отдельный голос. Повторное нажатие отменяет выбор, а «Сбросить S/M» возвращает все голоса.</p>
+<p>Если все реки с соло исчезнут из списка, снова зазвучат остальные голоса, кроме заглушённых. Стоит одной из выбранных рек вернуться, и соло включится снова. У одноимённых рек общие настройки.</p>
+<p>Нажми на русло или название, чтобы закрепить реку в списке, пока она видна на карте. Нажми ещё раз, чтобы открепить. Если все места заняты закреплёнными реками, новая заменит ту, которую ты закрепил первой.</p></details>
+<details><summary>Как поделиться тем, что сейчас звучит</summary>
+<p>Нажми «Поделиться» вверху карты. В буфер обмена скопируется ссылка на этот участок и момент звучания. Сохранятся масштаб, оформление, скорость, режимы, состав голосов и настройки соло и заглушения.</p>
+<p>У того, кто откроет ссылку, музыка будет на паузе. Достаточно нажать пробел. Если пропорции экранов разные, вокруг карты могут появиться поля. Они исчезнут при первом движении карты или смене масштаба.</p></details>
+</div>
+<div role="tabpanel" id="projectPage" aria-labelledby="projectTab" tabindex="0" hidden>
+<h2>Карта как партитура</h2>
+<p>Мне хотелось сделать музыку для прогулок в наушниках. Такую, которая немного смягчала бы звуки города и при этом не требовала бы к себе особого внимания. Я думал о нескольких голосах, которые всё время понемногу меняются, хотя кажется, что они почти застыли.</p>
+<p>А потом я подумал, что такую музыку можно прочитать по карте. У реки уже есть и длинные ровные участки, и повороты, и петли, на которых она возвращается почти в ту же точку.</p>
+<p>В «Гидрографии» у каждой выбранной реки свой голос синтезатора. Его высота зависит от того, где сейчас находится точка относительно верхнего и нижнего краёв карты. Поэтому один и тот же изгиб на общем плане можно едва расслышать, а если приблизить карту, он займёт целую фразу.</p>
+<details><summary>Какие реки попадают в партитуру</summary>
+<p>По умолчанию одновременно звучат до восьми голосов. В меню «Лимит» можно выбрать от одного до двенадцати. Если в окне всего две реки, голосов тоже будет два.</p>
+<p>Сначала в список попадают закреплённые реки. Для первых шести голосов важны длина видимого участка и его размах с запада на восток. Учитываются также название и тип водотока. Ширина реки на выбор не влияет.</p>
+<p>Для остальных голосов программа ищет небольшие реки в разных частях карты. Они звучат чуть тише. При сильном отдалении часть мелких русел исчезает из данных карты.</p></details>
+<details><summary>Откуда берутся звук и рельеф</summary>
+<p>Звук синтезируется в браузере. У голосов три формы волны — синус, треугольник и пила. Записей воды в проекте нет.</p>
+<p>На физической карте низины зелёные, холмы охристые, горы коричневые. «Отмывка» показывает свет и тень на склонах, «Светлая» убирает рельеф. Его интенсивность можно изменить в разделе «Оформление» на вкладке «Карта». Высота над уровнем моря на звучание не влияет.</p></details>
+<details><summary>Данные карты и исходный код</summary>
+<p>Карта собрана по <a href="https://download.openstreetmap.fr/extracts/russia/" target="_blank" rel="noopener">выгрузкам OSM France</a> за декабрь 2026 года. Геометрия русел упрощена. Полнота данных зависит от разметки OpenStreetMap. <!--BACKEND--></p>
+<p>Кнопка «Данные участка» сохраняет объекты в границах окна с текущей детализацией. © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Участники OpenStreetMap</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>.</p>
+<p>В карту встроены обзорный рельеф и подробные фрагменты для избранных мест. При приближении сетевая версия может запрашивать дополнительные данные высот Mapzen Terrain Tiles с Amazon S3.</p>
+<p><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Источники рельефа</a> включают USGS (SRTM, GMTED2010), NOAA (ETOPO1), EU-DEM (Copernicus, при финансировании ЕС), © Kartverket и ArcticDEM (DigitalGlobe, Inc., NSF 1043681, 1559691, 1542736).</p>
+<p><a href="https://github.com/patch-34/hydrography" target="_blank" rel="noopener">Код и данные «Гидрографии» на GitHub</a></p></details>
+</div>
+<div role="tabpanel" id="authorPage" aria-labelledby="authorTab" tabindex="0" hidden>
+<h2>Алексей Воробьёв</h2>
+<p>Я звукорежиссёр и композитор. Живу в Тбилиси. Работаю на радио, монтирую подкасты, делаю музыкальные инструменты и пишу скрипты для REAPER.</p>
+<p>В одном телеграм-канале я пишу о том, что слышу вокруг и как мы вообще слушаем. В другом показываю, как делаю плагины и скрипты, и делюсь экспериментами со звуком.</p>
+<div class="guideLinks">
+<a href="https://t.me/patch34" target="_blank" rel="noopener"><span>Наблюдения за звуком и саунд-стадис</span><b>@patch34</b></a>
+<a href="https://t.me/patch34_dev" target="_blank" rel="noopener"><span>Разработка и эксперименты со звуком</span><b>@patch34_dev</b></a>
+<a href="https://github.com/patch-34" target="_blank" rel="noopener"><span>Инструменты и скрипты на GitHub</span><b>patch-34</b></a>
+</div>
+</div></dialog>
 <!--REGION-->
 <script>/*APP*/</script>
 <!--
