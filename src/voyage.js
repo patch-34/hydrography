@@ -22,11 +22,20 @@ function journey(spec,tail=0){
  function distanceAt(f){return clamp(f/arrival,0,1)}
  return {point,distanceAt,arrival,stops:spec.stops,km:spec.km,id:spec.id}
 }
-const chapters=[journey(region.tour),journey(region.downstream,10)];
+// Keep the itinerary for a later release. Legacy bookmarks open a static view.
+const chapters=[];
+const voyageEnabled=false;
+if(voyageEnabled)chapters.push(journey(region.tour),journey(region.downstream,10));
+function bookmarkedView(hash){
+ const section=hash==='#oka'?region.tour:hash==='#volga'?region.downstream:null;
+ if(!section)return region.home;
+ const [x,y]=section.points; // First coordinate pair is absolute.
+ return [x,y,28500]
+}
 let chapter=location.hash==='#volga'?1:0,trip=chapters[chapter];
 const switchLeg=$('switchLeg');
 const tripBar=$('tripBar'),sail=$('sail'),rail=$('rail'),heading=$('areaTitle');
-let touring=location.hash==='#oka'||location.hash==='#volga',savedRepeat=repeat,leg=-1,scoreTime=-10,cameraTime=-10;
+let touring=voyageEnabled&&(location.hash==='#oka'||location.hash==='#volga'),savedRepeat=repeat,leg=-1,scoreTime=-10,cameraTime=-10;
 function setHash(){
  const hash=touring?(chapter?'#volga':'#oka'):'';
  if(location.hash!==hash)try{history.replaceState(null,'',location.pathname+location.search+hash)}catch{}
@@ -91,6 +100,7 @@ function makeRail(){
  }
 }
 function selectLeg(index,continuous=false){
+ if(!voyageEnabled)return;
  if(changing)finish();
  const joining=!touring;
  if(joining){touring=true;savedRepeat=repeat;repeat=false;width=28500}
@@ -103,13 +113,24 @@ function selectLeg(index,continuous=false){
  if(joining)resize();
  travel(true)
 }
-switchLeg.onclick=()=>selectLeg(1-chapter);
+if(voyageEnabled){
+ sail.hidden=false;
+ switchLeg.onclick=()=>selectLeg(1-chapter);
 sail.onclick=()=>touring?leaveRoute():selectLeg(0);
 window.addEventListener('hashchange',()=>{
  if(location.hash==='#oka'||location.hash==='#volga')selectLeg(location.hash==='#volga'?1:0);
  else leaveRoute()
 });
+}else{
+ window.addEventListener('hashchange',()=>{
+  if(['','#oka','#volga'].includes(location.hash))relocate(...bookmarkedView(location.hash))
+ })
+}
 function itinerary(){
+ if(!voyageEnabled){
+  [cx,cy,width]=bookmarkedView(location.hash);
+  caption();ui();return
+ }
  if(touring){
   repeat=false;width=28500;[cx,cy]=trip.point(0,width);makeRail();progress()
  }

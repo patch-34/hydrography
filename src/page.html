@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru" ><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Гидрография · По Оке до Волги</title>
+<title>Гидрография · Свободная карта</title>
 <meta name="theme-color" content="#e1e4e7"><style>
 @font-face{font-family:Atlas;src:url(title.woff)}@font-face{font-family:Plex;src:url(body.woff)}
 :root{--paper:#f8f7ee;--ink:#153c36;--sub:#536860;--edge:#c6ccbd;--rust:#984523;--light:#e7eadf}
@@ -407,7 +407,7 @@ header .brand b svg{width:37px;height:23px}
 </style></head>
 <body><main>
 <header><div class="brand"><b><svg viewBox="0 0 42 24"><path d="M0 6C16 6 21 -5 42 6M0 12C16 12 21 1 42 12M0 18C16 18 21 7 42 18"/></svg></b><span>Гидрография</span></div>
-<nav><button id="sail" type="button" aria-pressed="false" title="Десять минут по Оке от Калуги до Нижнего Новгорода"><svg viewBox="0 0 24 24"><path d="M4 17c0-6 16-2 16-9 0-4-8-5-10-1"/><circle cx="4" cy="19" r="2"/><circle cx="8" cy="7" r="2"/></svg><span>По Оке</span></button><button id="paletteBtn" aria-label="Оформление" aria-controls="editorBox" aria-expanded="true" title="Оформление"><svg viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Оформление</span></button>
+<nav><button id="sail" hidden type="button" aria-pressed="false" title="Десять минут по Оке от Калуги до Нижнего Новгорода"><svg viewBox="0 0 24 24"><path d="M4 17c0-6 16-2 16-9 0-4-8-5-10-1"/><circle cx="4" cy="19" r="2"/><circle cx="8" cy="7" r="2"/></svg><span>По Оке</span></button><button id="paletteBtn" aria-label="Оформление" aria-controls="editorBox" aria-expanded="true" title="Оформление"><svg viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Оформление</span></button>
 <a id="old" href="index.html">Пять этюдов</a><button id="help" aria-label="Как слушать"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.8 2.4c-1.2.8-1.8 1-1.8 2.6m0 3v.2"/></svg><span>Как слушать</span></button></nav></header>
 <article>
 <section id="map" aria-label="Карта рек от Москвы и Калуги до Нижнего Новгорода">
@@ -428,7 +428,7 @@ header .brand b svg{width:37px;height:23px}
 <div class="flex" id="count"><span class="cap" id="summary"></span><button id="reset" hidden>Открепить</button><label class="limitBox">Лимит <select id="polyphony" aria-label="Лимит голосов"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
 <div id="voices"></div><div id="mixLegend" hidden><span><b>S</b> Соло</span><span><b>M</b> Заглушить</span><button type="button" id="clearMix" title="Снять соло и заглушение со всех рек">Сбросить S/M</button></div><p id="helpText"></p>
 </section></article>
-<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a><button id="download">Данные карты ↓</button></span><span>Patch34 &nbsp; / &nbsp; Гидрография &nbsp; 10 &nbsp; / &nbsp; Ока и Волга</span></footer></main>
+<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a><button id="download">Данные карты ↓</button></span><span>Patch34 &nbsp; / &nbsp; Гидрография &nbsp; 11 &nbsp; / &nbsp; Свободная карта</span></footer></main>
 <aside id="editorBox" aria-label="Редактор оформления">
 <div id="edTop">
 <div id="edHandle" title="Перетащи панель"><svg viewBox="0 0 12 18"><path d="M3 3h.1M9 3h.1M3 9h.1M9 9h.1M3 15h.1M9 15h.1" stroke-width="3"/></svg>Оформление</div>
@@ -456,8 +456,7 @@ header .brand b svg{width:37px;height:23px}
 <textarea id="edCode" aria-label="JSON оформления" spellcheck="false" maxlength="64000"></textarea><p id="edMessage" role="status"></p>
 <div class="eFiles"><button id="edCopy">Скопировать</button><button id="edPaste">Применить</button></div></dialog>
 <dialog id="about"><div class="flex"><h2>Как слушать</h2><button id="close" aria-label="Закрыть">×</button></div>
-<p><b>По Оке.</b> Выбери «По Оке» и нажми пробел или «Играть». Пробел также ставит воспроизведение на паузу. Первые пять минут карта идёт от Калуги до Рязани, следующие пять — до впадения Оки в Волгу в Нижнем Новгороде. В Рязани плеер автоматически переведёт шкалу на вторую часть. Включи повтор, чтобы остаться в выбранной части. Нажми на название города под картой, чтобы перейти к нему. Последние десять секунд карта задержится у слияния рек. Расстояния приблизительные. Можно менять масштаб и слушать Оку соло. Чтобы перейти к свободной карте, потяни её мышью. При включении маршрута на ходу сохранится текущая позиция плеера.</p>
-<p>Найди место по названию или перетащи карту. Чтобы вернуться к исходному виду, выбери город Москву в поиске. Меняй масштаб колесом, кнопками или двумя пальцами. Нажми ▶ и двигай карту во время звучания. Музыка будет постепенно меняться. По умолчанию пятиминутная партитура повторяется. Повтор можно выключить кнопкой справа от времени.</p>
+<p>Найди место по названию или перетащи карту. Чтобы вернуться к исходному виду, выбери город Москву в поиске. Меняй масштаб колесом, кнопками или двумя пальцами. Нажми пробел или ▶. Точки движутся по руслам, а карта остаётся на месте. Если передвинуть карту во время прослушивания, голоса плавно перейдут к новому участку. Чтобы сделать паузу, нажми пробел ещё раз. По умолчанию пятиминутная партитура повторяется. Повтор можно выключить кнопкой справа от времени.</p>
 <p><!--BACKEND--> При движении карты звучит прежняя партитура, пока следующий участок не будет готов. Затем голоса плавно переходят к новым высотам.</p>
 <p><b>Как услышать одну реку.</b> Нажми S рядом с её названием. Можно выбрать несколько рек. Кнопка M заглушает голос. Повторное нажатие снимает выбор. Остальные голоса сохраняют свою громкость. Чтобы вернуть все голоса, нажми «Сбросить S/M».</p>
 <p>Выбор действует до перезагрузки страницы. Соло работает, пока выбранная река есть в списке. Когда она вернётся, соло включится снова. У одноимённых русел общая настройка.</p>

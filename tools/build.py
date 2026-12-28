@@ -32,4 +32,4 @@ if __name__=='__main__':
  page=render(False)
  (pub/'map.html').write_text(page)
  if portable:(pub/'index.html').write_text(page)
- if '--offline' in sys.argv:(root/'Hydrography_Oka_10_Offline.html').write_text(render(True))
+ if '--offline' in sys.argv:(root/'Hydrography_Oka_11_Offline.html').write_text(render(True))
