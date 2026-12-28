@@ -1,0 +1,11 @@
+.DS_Store
+__pycache__/
+Hydrography_Moscow_OSM.json
+Hydrography_Moscow_*_Offline.html
+rebuilt/
+Hydrography_Oka_*_Offline.html
+public/
+*.osm.pbf
+*.ndjson
+Hydrography_Oka_OSM.json
+oka.json

@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="ru" ><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Гидрография · По Оке</title>
+<meta name="theme-color" content="#e1e4e7"><style>
+@font-face{font-family:Atlas;src:url(title.woff)}@font-face{font-family:Plex;src:url(body.woff)}
+:root{--paper:#f8f7ee;--ink:#153c36;--sub:#536860;--edge:#c6ccbd;--rust:#984523;--light:#e7eadf}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.4 Plex,Arial,sans-serif}
+button,input,a{font:inherit;color:inherit;touch-action:manipulation}a{text-decoration-thickness:1px;text-underline-offset:4px}
+button{cursor:pointer;border:0;background:none;padding:0;display:inline-flex;align-items:center;justify-content:center}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--rust);outline-offset:2px}
+svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;width:22px;height:22px;flex-shrink:0}
+main{max-width:1650px;margin:auto;padding:0 clamp(20px,3.2vw,56px) 24px}
+header,.flex,.line,.tools,.timebar,.topline,footer{display:flex;align-items:center;justify-content:space-between}
+header{height:74px;border-bottom:1px solid var(--ink);gap:15px}
+header b{display:flex;align-items:center;font:700 16px Arial;letter-spacing:.15em;gap:10px}
+header b svg{width:40px;height:24px;stroke-width:2.5}
+.brand{display:flex;align-items:center;gap:20px}
+.brand>span{border-left:1px solid var(--edge);padding-left:20px;font:25px Atlas,Georgia,serif}
+nav{display:flex;align-items:center;gap:22px;font-size:15px}
+nav a{text-decoration:none;border-bottom:1px solid var(--edge)}
+nav button{gap:7px}
+nav svg{width:19px}
+article{display:grid;grid-template-columns:minmax(0,1fr) clamp(356px,30vw,434px);gap:clamp(24px,3vw,54px);margin-top:24px}
+section{min-width:0}
+#map{width:100%;min-height:565px;height:max(100%,calc(100svh - 163px));max-height:1100px;position:relative;background:#ecebdc;isolation:isolate;overflow:hidden;outline:1px solid #84988a;outline-offset:-1px}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+#base{touch-action:none;cursor:grab}#base:active{cursor:grabbing}
+#moving,#head{pointer-events:none}
+.tools{position:absolute;top:17px;left:17px;right:17px;align-items:start;gap:10px;pointer-events:none}
+.tools>*{pointer-events:auto}
+#find,.zoom,.scale,#coords,#notice{background:rgba(254,253,244,.96);border:1px solid #a4b1a2;border-radius:6px;box-shadow:0 2px 6px #0d352512}
+#find{width:min(325px,78%);position:relative}
+#find label{display:flex;align-items:center;padding:0 10px;gap:8px}
+#find svg{width:19px}
+input[type=search]{width:100%;height:42px;min-width:0;border:none;background:none;outline:none;font-size:16px}
+input::placeholder{color:var(--sub)}
+#find:focus-within{border-color:var(--ink)}
+#results{overflow-y:auto;max-height:min(42svh,320px);overscroll-behavior:contain}
+#results button,#results p{display:flex;justify-content:space-between;width:100%;gap:7px;padding:10px 12px;border-top:1px solid var(--edge);text-align:left;font-size:15px}
+#results small{white-space:nowrap;color:var(--sub)}
+.zoom{display:grid}.zoom button{width:43px;height:43px}.zoom button+button{border-top:1px solid var(--edge)}
+.scale,#coords{position:absolute;bottom:14px;font:12px/1.4 ui-monospace,monospace;padding:6px 9px;border:none;pointer-events:none}
+.scale{left:15px;text-align:center;min-width:60px}.scale i{display:block;border:solid var(--ink);border-width:0 1px 2px;height:5px;margin:0 auto 4px}
+#coords{right:15px}#notice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:80%;padding:12px 20px;text-align:center;pointer-events:none}
+.cap{font:12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.12em;color:var(--sub)}
+h1{font:normal clamp(38px,3.4vw,55px)/1.04 Atlas,Georgia,serif;margin:6px 0 17px;letter-spacing:-.042em}
+.topline{gap:9px;margin:3px 0}.topline button{color:var(--sub);gap:5px;font-size:14px}
+.topline svg{width:17px;height:17px}
+.line{gap:8px}.seg{display:flex;gap:2px;background:var(--light);border-radius:6px;padding:3px;flex:1}
+.seg:first-child{flex:1.23}.seg button{padding:9px 5px;font-size:14px;flex:1;white-space:nowrap;border-radius:4px}
+.seg button[aria-pressed=true]{background:var(--ink);color:white}
+#tune button[aria-pressed=true]{background:var(--rust)}
+#graph{position:relative;height:clamp(105px,16svh,192px);margin:20px 0 0;background:#f2f1e6;border:1px solid var(--edge);border-bottom:none}
+#seek{position:absolute;inset:0 -9px -19px;display:block;cursor:ew-resize;width:calc(100% + 18px);height:calc(100% + 19px);margin:0;opacity:0;touch-action:none}
+#graph:focus-within{outline:1px solid var(--sub)}
+#pin{height:100%;position:absolute;left:0;width:1.5px;background:var(--ink);pointer-events:none}
+#pin:after{display:block;content:'';position:absolute;bottom:-7px;left:-6px;width:14px;height:14px;border-radius:50%;background:var(--ink)}
+#timeLine{height:3px;background:linear-gradient(to right,var(--ink) var(--pr,0%),#b3bdad var(--pr,0%))}
+.timebar{margin:19px 0 16px;gap:9px}
+.timebar button{width:40px;height:43px}
+#play{width:56px;height:56px;border-radius:50%;background:var(--ink);color:white}
+#play svg{width:27px;height:27px;fill:currentColor;stroke:none}
+#repeat[aria-pressed=true]{color:var(--rust);background:#efe2d6;border-radius:9px}
+#time{font:18px ui-monospace,monospace;letter-spacing:-.05em}#time span{color:var(--sub);font-size:15px}
+#status{font-size:14px;color:var(--rust)}
+#count{border-top:1px solid var(--edge);padding:14px 0 6px}
+#count button{font-size:14px;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+#voices button{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) 30px 84px;gap:8px;text-align:left;border-bottom:1px solid #d8dccf;min-height:42px;padding:3px 0;font-size:16px}
+#voices button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#voices button i{background:var(--c);color:white;font:13px/25px ui-monospace,monospace;text-align:center;width:25px;border-radius:50%}
+#voices button[aria-pressed=true] span:before{content:'◆ ';font-size:12px;color:var(--c)}
+#voices button svg{color:var(--c);width:27px}
+#voices code{font:13px ui-monospace,monospace;text-align:right}
+#helpText{font-size:14px;margin:12px 0 0;line-height:1.45;color:var(--sub)}
+footer{gap:10px;font-size:13px;color:var(--sub);margin-top:13px;flex-wrap:wrap}
+footer a{margin-right:12px}
+dialog{color:var(--ink);background:var(--paper);border:1px solid var(--sub);border-radius:10px;max-width:min(540px,94vw);max-height:87svh;padding:25px 30px;line-height:1.55}
+dialog::backdrop{background:#10182077}
+dialog h2{font:36px Atlas,Georgia,serif;margin:0}
+dialog button{font-size:25px;width:40px;height:40px}dialog p{margin:14px 0}
+[hidden]{display:none!important}
+@media(hover:hover){button:hover,nav a:hover{color:var(--rust)}#voices button:hover,#results button:hover,.zoom button:hover{background:#e6e9dd}#play:hover{background:#285b50}}
+@media(max-width:895px){
+ main{padding:0 14px 16px}header{height:54px;gap:4px}.brand>span{display:none}.brand b{font-size:12px;gap:6px}.brand b svg{width:30px}
+ nav{gap:14px;font-size:14px}nav span{display:none}nav button{height:40px;width:30px}nav svg{width:21px}
+ article{display:flex;flex-direction:column;gap:12px;margin-top:13px}
+ #map{height:clamp(285px,44svh,590px);min-height:0}
+ .tools{top:9px;left:9px;right:9px}
+ .zoom button{width:38px;height:38px}#find label{gap:6px;padding:0 7px}input[type=search]{height:38px}#results{max-height:24svh}
+ .scale,#coords{bottom:8px;font-size:10px;padding:4px 6px}.scale{left:8px}#coords{right:8px}
+ .topline{margin:0 0 7px}.topline .cap{font:14px Plex,Arial,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink)}
+ h1{display:none}.seg button{font-size:14px;padding:8px 4px}
+ #graph{height:clamp(71px,11svh,120px);margin-top:12px}.timebar{margin:15px 0 8px}#play{width:49px;height:49px}
+ #count{padding-top:10px}#voices button{min-height:41px}footer{margin-top:16px}
+}
+@media(max-width:380px){.seg button{font-size:12px}.line{gap:5px}#time{font-size:16px}#time span{font-size:13px}#find input{letter-spacing:-.04em}}
+#map{height:clamp(716px,calc(100svh - 163px),1100px);padding:57px 0 29px;background:transparent;outline:0;align-self:start}
+#map>canvas{inset:57px 0 29px;height:calc(100% - 86px)}
+#base{outline:1px solid #84988a;outline-offset:-1px;background:#f1efdf}
+#base:focus-visible{outline:2px solid var(--ink)}
+.tools{inset:0 0 auto 0;z-index:2}
+#find,.zoom{box-shadow:none;background:var(--paper)}
+#find{width:min(370px,65%)}#find:focus-within{background:#fffef6}
+.zoom{display:flex}.zoom button+button{border-top:none;border-left:1px solid var(--edge)}
+.scale,#coords{bottom:0;background:transparent;padding:0;box-shadow:none;color:var(--sub);font-size:13px}
+.scale{left:0;display:flex;align-items:center;gap:9px}.scale i{margin:0 0 2px}#coords{right:0}
+footer{border-top:1px solid var(--edge);padding-top:12px}
+@media(max-width:895px){
+ #map{height:clamp(294px,46svh,610px);padding:48px 0 24px}
+ #map>canvas{inset:48px 0 24px;height:calc(100% - 72px)}
+ #find{width:calc(100% - 123px)}#results{position:absolute;width:min(88vw,370px);background:#fffef6;border:1px solid var(--edge);z-index:4;max-height:26svh}
+ .scale,#coords{font-size:11px}
+}
+@media(max-width:380px){#find label>svg{display:none}.zoom button{width:35px}#find{width:calc(100% - 114px)}input[type=search]{font-size:16px}}
+:root{--paper:#e1e4e7;--ink:#1c2730;--sub:#485660;--edge:#b3bbc2;--rule:#929fa8;--light:#cbd2d8;--sheet:#f4f6f8;--rust:#1e5576;--marker:#ffffff;}
+body{font-variant-numeric:tabular-nums}
+header{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;border-bottom:1px solid var(--rule)}
+nav{justify-self:end}
+header b{font-size:14px}
+.brand>span{font:normal 26px Atlas,Georgia,serif;letter-spacing:-.035em}
+#find,#find:focus-within,#results,.zoom,#notice,dialog{background:var(--paper);border-color:var(--rule);border-radius:2px;box-shadow:none}
+#base{background:var(--light);outline-color:var(--rule)}
+#graph{background:var(--sheet);border-color:var(--edge)}
+#pin{width:1px}
+#pin:after{width:10px;height:10px;bottom:-5px;left:-4px}
+#timeLine{height:2px;background:linear-gradient(to right,var(--ink) var(--pr,0%),var(--rule) var(--pr,0%))}
+#voices button{border-color:var(--edge)}
+#voices button i{color:var(--marker);font:600 12px/23px Plex,Arial;width:23px}
+#voices code{font-size:14px;letter-spacing:-.025em}
+#voices button svg{width:26px;stroke-width:1.6}
+#play,.seg button[aria-pressed=true],#tune button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#repeat[aria-pressed=true]{color:var(--ink);background:var(--light);border-radius:2px}
+#play:hover{background:var(--rust)}
+.seg{gap:0;padding:0;border-radius:2px;overflow:hidden;background:none}
+.seg button{border:1px solid var(--rule);border-radius:0}
+.seg button[aria-pressed=true],#tune button[aria-pressed=true]{border-color:var(--ink)}
+.seg button:first-child{border-right:none}
+.seg button:nth-child(2){border-left:none}
+#voices button:hover,#results button:hover,.zoom button:hover{background:var(--light)}
+#count:has(#reset:not([hidden])) .cols{display:none}
+.cols{font-size:10px;letter-spacing:.085em}
+h1{height:clamp(43px,3.65vw,55px);display:flex;align-items:center}
+
+header{display:flex;justify-content:space-between}
+#map #find,#map .zoom,#map #results,#map #notice,dialog{background:var(--sheet);border-color:var(--edge)}
+#map #find:focus-within{background:#fff;border-color:var(--rule)}
+#base{background:#fafbfd;outline-color:var(--edge)}
+#map #results{position:absolute;width:100%;border:1px solid var(--edge);left:-1px;box-sizing:content-box;z-index:5}
+#repeat[aria-pressed=true]{background:var(--light)}
+#graph{border-color:var(--edge)}
+#voices button:hover,#results button:hover,.zoom button:hover{background:#d4dde4}
+#panel .seg button:not([aria-pressed=true]){background:#edf0f2}
+#panel .seg button:not([aria-pressed=true]):hover{background:#f5f8fa}
+#panel h1{font-size:clamp(38px,3.18vw,51px);letter-spacing:-.038em}
+#panel .cols{letter-spacing:.1em}
+#panel .cap{font-size:11px}
+@media(max-width:895px){
+ #map #find{width:calc(100% - 89px)}
+ #map #results{width:min(86vw,370px)}
+ #panel h1{display:none}
+ #panel #region{font-size:15px;letter-spacing:0}
+ .brand>span{display:none}
+ #voices code{font-size:13px}
+}
+@media(max-width:380px){
+ #map #find{width:calc(100% - 81px)}
+ #map #find label>svg{display:block}
+ .seg button{padding-left:1px;padding-right:1px}
+}
+@media(min-width:896px){
+ #panel #graph{margin-top:19px}
+ .brand>span{font-size:26px}
+}
+#base{background:transparent!important}
+#map #find:focus-within{background:var(--sheet)}
+#panel .seg button:not([aria-pressed=true]){background:var(--idle)}
+#panel .seg button[aria-pressed=true],#panel #play{background:var(--active);color:var(--activeText);border-color:var(--active)}
+#graph{background:var(--scoreBg)}
+#pin,#pin:after{background:var(--cursor)}
+#timeLine{background:linear-gradient(to right,var(--cursor) var(--pr,0%),var(--rule) var(--pr,0%))}
+#voices button:hover,#results button:hover,.zoom button:hover,#panel .seg button:not([aria-pressed=true]):hover{background:var(--hover)}
+#panel #play:hover{background:var(--rust)}
+#paletteBtn{gap:7px;background:#f4f6f8;color:#233746;border:1px solid #acb9c3;border-radius:3px;min-height:36px;padding:0 12px;width:auto}
+#paletteBtn[aria-expanded=true]{background:#233746;border-color:#233746;color:white}
+#editorBox,#edDialog{color-scheme:light;--rust:#11608b;--sub:#4f6170;--edge:#c5cfd6;--paper:#f6f8fa;--ink:#202e39;color:var(--ink);background:var(--paper);font:14px/1.3 Plex,Arial,sans-serif;box-shadow:0 10px 34px #13233021,0 1px 4px #12243515;border:1px solid #abb8c1;border-radius:6px}
+#editorBox{z-index:42;position:fixed;top:clamp(12px,9svh,90px);right:clamp(14px,3.2vw,80px);width:clamp(360px,30vw,435px);height:min(744px,89dvh);display:flex;flex-direction:column;overflow:hidden}
+#editorBox.leftDock{left:clamp(14px,3.2vw,80px);right:auto}
+#editorBox button,#edDialog button{color:inherit;white-space:nowrap}
+#editorBox svg{width:18px;height:18px}
+#editorBox button:hover:not(:disabled),#edDialog button:hover{background:#dfe7ee;color:#12344d}
+#editorBox button:disabled{opacity:.33}
+#edTop,#edHandle,#edTabs,.eBar,.eFiles,.edSection,.edRow,.eScale,.eValue{display:flex;align-items:center}
+#edTop{padding:7px 9px;gap:3px;background:#edf1f4}
+#edTop button{width:33px;height:33px;border-radius:3px}
+#edTop #edPlay{border-radius:50%;width:29px;height:29px;background:#223746;color:#fff}
+#edPlay svg{width:15px;fill:currentColor;stroke:none}
+#edClock{font:12px ui-monospace,monospace;min-width:43px;margin:0 4px}
+#edHandle{cursor:move;flex:1;font-size:18px;gap:8px;touch-action:none;user-select:none;font-weight:600;letter-spacing:-.02em}
+#edHandle svg{width:12px;color:#8898a3}
+#edTabs{background:#edf1f4;border-bottom:1px solid var(--edge);padding:0 7px;gap:1px}
+#edTabs button{height:39px;flex:1;position:relative;color:#52616c;padding:0 6px}
+#edTabs button[aria-pressed=true]{color:#125c87;font-weight:600}
+#edTabs button[aria-pressed=true]:after{content:'';position:absolute;bottom:-1px;height:3px;background:#2578a9;left:5px;right:5px}
+#edScroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#becbd5 transparent;padding:0 16px 16px}
+.edSection{margin:0 -2px;justify-content:space-between;border-bottom:1px solid #c6d0d8;padding:13px 2px 5px;text-transform:uppercase;letter-spacing:.09em;font:11px ui-monospace,monospace;color:#496579}
+.edSection button{font:12px Plex,Arial;letter-spacing:0;min-height:24px;text-transform:none;padding:0 3px}
+.edSection small{font:11px Plex,Arial;letter-spacing:0;text-transform:none}
+.edRow{min-height:42px;gap:8px;border-bottom:1px solid #dfe5ea}
+.edRow:last-child{border-bottom:0}
+.edRow>label{min-width:0;flex:1;font-size:14px;line-height:1.15}
+.edRow input{font:13px ui-monospace,monospace;color:#1c3040;border:1px solid transparent;border-radius:3px;background:transparent;padding:0;text-align:center}
+.edRow input:not([type=range]):focus,.edRow input:not([type=range]):hover{border-color:#afc3d2;background:#fff}
+.edRow .edPick{width:28px;height:28px;cursor:pointer;flex-shrink:0;border:0;border-radius:3px;overflow:hidden;box-shadow:inset 0 0 0 1px #35415140}
+.edPick::-webkit-color-swatch-wrapper{padding:0}
+.edPick::-webkit-color-swatch{border:1px solid #34475433;border-radius:3px}
+.edPick::-moz-color-swatch{border:1px solid #34475433;border-radius:3px}
+.edRow .edHex{width:69px;height:29px;text-transform:uppercase;color:#42586a}
+.edRow .edHex[aria-invalid=true]{border-color:#bd543e}
+.eScale{width:40%;gap:3px}
+.edRow.numeric .eScale{width:54%}
+.edRow .eScale input[type=range]{flex:1;width:0;min-width:25px;cursor:pointer;accent-color:#316b90;height:28px;margin:0;touch-action:pan-y}
+.eValue{gap:1px;font:11px ui-monospace,monospace;color:#526776}
+.edRow .eValue input{text-align:right;width:32px;appearance:textfield;height:29px}
+.edRow.numeric .eValue input{width:42px}
+.eValue input::-webkit-inner-spin-button,.eValue input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.edRow.changed>label{color:#086494;font-weight:600}
+.edNote{font-size:13px;color:#516576;margin:12px 0 0}
+#edFooter{border-top:1px solid #b8c4cf;background:#edf1f4;padding:5px 14px 9px}
+.eBar{gap:4px;margin-bottom:5px}
+.eBar button{height:33px;min-width:33px;border-radius:3px;padding:0 5px;font-size:13px}
+.eBar #edCompare{margin-left:6px;padding:0 9px;border:1px solid #c5cfd6}
+#editorBox #edCompare[aria-pressed=true]{background:#214c66;color:white}
+#edReset{margin-left:auto}
+.eFiles{gap:6px}
+.eFiles button{gap:6px;min-height:37px;border:1px solid #b9c5cd;border-radius:3px;padding:0 12px;background:#fff;flex:1;font-size:14px}
+#edFooter #edText{flex:none}
+#edFooter #edExport,#edDialog #edPaste{background:#213949;color:#fff;border-color:#213949}
+#edFooter #edExport:hover,#edDialog #edPaste:hover{background:#2e5871;color:#fff}
+#edInfo{font-size:12px;color:#526575;margin-top:7px;line-height:1.27}
+#edInfo.error,#edMessage.error{color:#922b22}
+#edDialog{padding:18px;width:min(94vw,510px);max-height:88dvh}
+#edDialog strong{font-size:19px}
+#edDialog textarea{width:100%;height:32dvh;min-height:80px;padding:10px;background:white;border:1px solid #acb9c3;color:#1c3040;font:13px/1.4 monospace;resize:vertical}
+#edDialog::backdrop{background:#16252f66}
+#edDialog p{margin:10px 0}
+#editorBox.comparing #edScroll{opacity:.56}
+@media(max-width:895px){
+ #paletteBtn span{display:block}#paletteBtn{font-size:13px;padding:0 7px;gap:4px;height:34px;min-height:30px}nav{gap:9px}
+ body.edOpen{padding-bottom:calc(47dvh + env(safe-area-inset-bottom))}
+ #editorBox,#editorBox.leftDock{inset:auto 0 0!important;width:min(100%,520px);margin:auto;height:clamp(290px,47dvh,600px);border-radius:8px 8px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ #editorBox.leftDock{inset:0 0 auto!important;border-radius:0 0 8px 8px;padding:env(safe-area-inset-top) 0 0}
+ #edMove svg{transform:rotate(90deg)}
+ #edTop{padding:3px 9px}#edHandle{cursor:default;font-size:16px}#edHandle svg{display:none}
+ #edTabs button{height:34px}
+ #edScroll{padding:0 11px 12px}
+ #edFooter{padding:3px 10px 5px}
+ .eBar{margin-bottom:3px}.eFiles button{min-height:34px;padding:0 10px}#edInfo{margin-top:4px;font-size:11px}
+ .edRow{gap:6px;min-height:42px}
+ .edRow .edHex{font-size:12px;width:62px}
+ .edRow .edPick{width:26px;height:26px}
+ .edRow>label{font-size:13px}
+ #edDialog textarea{font-size:16px}
+}
+@media(max-width:380px){
+ #paletteBtn span{display:none}nav{gap:10px}
+ .eFiles button{font-size:13px;padding:0 7px}.eBar button{font-size:12px;padding:0 4px}
+ .edRow{gap:4px}.edRow .edHex{font-size:11px;width:55px}.eScale{width:38%}.edSection{font-size:10px}
+ #edTabs button{font-size:13px}
+}
+@media(max-height:525px){
+ #editorBox,#editorBox.leftDock{width:min(380px,55vw);height:96dvh;inset:2dvh 1vw auto auto!important;margin:0}
+ #editorBox.leftDock{inset:2dvh auto auto 1vw!important}
+ #edInfo{display:none}#edTabs button{height:30px}#edTop{padding:0 7px}.edRow{min-height:36px}
+}
+#editorBox{container-type:inline-size}
+@container (max-width:382px){
+ .edRow .eScale{width:37%}
+ .edRow.numeric .eScale{width:51%}
+ .edRow{gap:5px}
+ .edRow>label{font-size:13px}
+ .edRow .edHex{width:62px;font-size:12px}
+}
+@media(min-width:896px) and (min-height:526px){
+ #editorBox{width:clamp(370px,calc(30vw + 16px),450px);right:max(calc((100vw - 1650px) / 2 + 48px),calc(3.2vw - 8px));top:min(86px,10vh);height:min(794px,calc(100dvh - min(86px,10vh) - 10px))}
+}
+@media(max-width:895px){
+ .brand b,nav a{white-space:nowrap}
+ #paletteBtn span{display:none}
+ #paletteBtn:after{content:'Палитра'}
+ #paletteBtn{font-size:13px}
+ #editorBox,#editorBox.leftDock{height:max(274px,calc(54svh - 70px));max-height:55dvh}
+ body.edOpen{padding-bottom:55dvh}
+ #edScroll{padding-bottom:24px}
+}
+@media(max-width:374px){#paletteBtn:after{content:none}}
+@media(max-width:895px) and (max-height:525px){#editorBox,#editorBox.leftDock{max-height:96dvh;height:96dvh;width:min(380px,100vw)}}
+#count{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:11px 0 6px}
+#summary{flex:1;white-space:nowrap}
+#count #reset{font-size:13px;line-height:1.15}
+.limitBox{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub)}
+#polyphony{min-width:58px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);font:16px Plex,Arial;padding:3px 5px;border-radius:3px;cursor:pointer}
+#polyphony:focus-visible{outline:2px solid var(--active);outline-offset:2px}
+#count[aria-busy] #summary{opacity:.65}
+#voices button{min-height:37px;font-size:15px}
+#voices button i{font:600 13px/24px Plex,Arial;width:24px}
+@media(min-width:896px){
+ #voices:has(button:nth-child(9)){max-height:329px;overflow-y:auto;scrollbar-width:thin}
+ #voices:has(button:nth-child(9)) button{padding-right:6px}
+ #panel h1{margin-bottom:14px}
+ #panel #graph{margin-top:15px}
+ .timebar{margin:15px 0 12px}
+}
+@media(max-width:895px){
+ #voices button{min-height:42px}#polyphony{height:36px}
+}
+</style><style>
+#voices{container-type:inline-size}
+#voices .channel{display:grid;grid-template-columns:minmax(0,1fr) 32px 32px;align-items:center;column-gap:4px;border-bottom:1px solid var(--edge)}
+#voices .channel .river{border:0;grid-template-columns:24px minmax(0,1fr) 26px 80px;gap:7px;min-height:36px;padding-right:6px}
+#voices .quiet .river{opacity:.54}
+#voices .quiet .river:is(:hover,:focus-visible){opacity:1}
+#voices .channel .mixKey{display:flex;align-items:center;justify-content:center;min-height:0;height:29px;padding:0;border:1px solid var(--rule);border-radius:3px;font:600 13px Plex,Arial,sans-serif;color:var(--sub);background:transparent}
+#voices .mixKey:hover{background:var(--hover);color:var(--ink);border-color:var(--sub)}
+#voices .mixKey[aria-pressed=true]{color:var(--activeText);background:var(--active);border-color:var(--active)}
+#voices .mute[aria-pressed=true]{color:white;background:#a44733;border-color:#a44733}
+#voices button:focus-visible{outline-offset:-2px}
+#mixLegend{display:flex;align-items:center;gap:14px;color:var(--sub);font-size:13px;min-height:34px;flex-wrap:wrap}
+#mixLegend b{font-weight:600;color:var(--ink);margin-right:3px}
+#clearMix{margin-left:auto;font-size:inherit;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+#clearMix:disabled{visibility:hidden}
+#mixLegend+#helpText{margin-top:1px}
+@media(min-width:896px){
+ #voices:has(.channel:nth-child(9)){max-height:333px;overflow-y:auto;scrollbar-width:thin}
+ #voices:has(.channel:nth-child(9)) .channel{padding-right:5px}
+}
+@media(max-width:895px),(pointer:coarse){
+ #voices .channel{grid-template-columns:minmax(0,1fr) 40px 40px;min-height:48px}
+ #voices .channel .mixKey{height:39px;font-size:15px}
+ #voices .channel .river{min-height:47px}
+ #mixLegend{min-height:44px}
+ #clearMix{min-height:44px}
+}
+@container (max-width:362px){
+ #voices .channel .river{grid-template-columns:24px minmax(0,1fr) 72px;gap:5px;padding-right:2px}
+ #voices .river svg{display:none}
+ #voices .river code{font-size:13px}
+}
+@container (max-width:307px){
+ #voices .channel .river{grid-template-columns:24px minmax(0,1fr);grid-template-rows:auto auto;gap:0 7px}
+ #voices .river i{grid-row:span 2}
+ #voices .river code{text-align:left;font-size:12px}
+}
+</style>
+<style>
+header .brand{gap:12px}
+header .brand>span{display:block;padding-left:0;border:0;font:normal 29px/1 Atlas,Georgia,serif;letter-spacing:-.035em}
+header .brand b svg{width:37px;height:23px}
+@media(max-width:895px){
+ header .brand{gap:7px}
+ header .brand>span{font-size:23px}
+ header .brand b svg{width:27px}
+}
+@media(max-width:460px){
+ #paletteBtn:after{content:none}
+ #paletteBtn{width:34px}
+ header .brand>span{font-size:22px}
+}
+@media(max-width:358px){
+ header .brand b{display:none}
+ header .brand>span{font-size:20px}
+ nav{gap:7px}
+}
+</style>
+<style>
+#tileNote{position:absolute;bottom:41px;left:12px;display:flex;align-items:center;gap:12px;padding:6px 10px;background:var(--sheet);color:var(--sub);font-size:14px;border:1px solid var(--edge);border-radius:3px;max-width:calc(100% - 24px)}
+#tileNote button{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+#tileNote[hidden],#tileNote button[hidden]{display:none}
+#sail{border:1px solid var(--rule);border-radius:3px;padding:7px 13px;white-space:nowrap;width:auto;color:var(--ink)}
+#sail[aria-pressed=true]{color:var(--active);border-color:currentColor}
+#sail span{display:inline}
+#sail:hover{background:var(--sheet)}
+#panel #areaTitle{font-size:clamp(31px,2.83vw,45px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:1.18}
+#map.travelling>canvas{height:calc(100% - 147px);bottom:90px}
+#map.travelling .scale,#map.travelling #coords{bottom:60px}
+#map.travelling #tileNote{bottom:103px}
+#tripBar{position:absolute;bottom:0;left:0;right:0;height:45px}
+#rail{display:flex;align-items:start;justify-content:space-between;position:relative;border-top:1px solid var(--rule);gap:5px}
+#rail:before,#rail:after{position:absolute;content:'';background:var(--active);pointer-events:none}
+#rail:before{top:-1px;left:0;width:var(--pos);height:2px}
+#rail:after{top:-4px;left:var(--pos);transform:translateX(-50%);width:8px;height:8px;border-radius:50%}
+#rail button{position:absolute;left:var(--stop);transform:translateX(-50%);white-space:nowrap;font-size:clamp(12px,1.05vw,15px);color:var(--sub);padding:8px 0 2px;line-height:1.3}
+#rail button:before{content:"";position:absolute;left:50%;top:-3px;width:1px;height:7px;background:var(--sub)}
+#rail button:first-child{transform:none}
+#rail button:last-child{transform:translateX(-100%)}
+#rail button:first-child:before{left:0}
+#rail button:last-child:before{left:100%}
+#rail button:nth-child(2),#rail button:nth-child(4){top:15px}
+#rail button:nth-child(2):before,#rail button:nth-child(4):before{height:21px;top:-15px;background:var(--rule)}
+#rail button:hover,#rail button[aria-current=step]{color:var(--active);text-decoration:underline;text-underline-offset:4px}
+@media(max-width:990px){#rail button{position:absolute;left:var(--stop);transform:translateX(-50%);white-space:nowrap;font-size:11px}#sail{padding:5px 7px}#sail svg{display:none}}
+@media(max-width:895px){#panel #areaTitle{display:none}#rail{gap:10px}#rail button{font-size:10px}}
+</style></head>
+<body><main>
+<header><div class="brand"><b><svg viewBox="0 0 42 24"><path d="M0 6C16 6 21 -5 42 6M0 12C16 12 21 1 42 12M0 18C16 18 21 7 42 18"/></svg></b><span>Гидрография</span></div>
+<nav><button id="sail" type="button" aria-pressed="false" title="Пять минут по Оке от Калуги до Рязани"><svg viewBox="0 0 24 24"><path d="M4 17c0-6 16-2 16-9 0-4-8-5-10-1"/><circle cx="4" cy="19" r="2"/><circle cx="8" cy="7" r="2"/></svg><span>По Оке</span></button><button id="paletteBtn" aria-label="Оформление" aria-controls="editorBox" aria-expanded="true" title="Оформление"><svg viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Оформление</span></button>
+<a id="old" href="index.html">Пять этюдов</a><button id="help" aria-label="Как слушать"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.8 2.4c-1.2.8-1.8 1-1.8 2.6m0 3v.2"/></svg><span>Как слушать</span></button></nav></header>
+<article>
+<section id="map" aria-label="Карта рек Москвы, Московской, Калужской, Тульской и Рязанской областей">
+<canvas id="base" tabindex="0" aria-label="Карта рек. Стрелки сдвигают карту, плюс и минус меняют масштаб."></canvas><canvas id="moving" aria-hidden="true"></canvas>
+<div class="tools"><div id="find"><label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" aria-label="Найти место или реку" placeholder="Город, река, метро" type="search" autocomplete="off"></label><div id="results" hidden></div></div>
+<div class="zoom"><button id="plus" aria-label="Приблизить"><svg viewBox="0 0 24 24"><path d="M4 12H20M12 4v16"/></svg></button><button id="minus" aria-label="Отдалить"><svg viewBox="0 0 24 24"><path d="M4 12H20"/></svg></button></div></div>
+<div class="scale"><i id="bar"></i><span id="scale"></span></div><div id="coords"></div>
+<div id="tripBar" hidden><div id="rail" role="group" aria-label="Перейти к городу на Оке"></div></div>
+<div id="tileNote" role="status" hidden><span id="tileText"></span><button id="retry" hidden>Повторить</button></div><div id="notice">Открываю карту…</div></section>
+<section id="panel">
+<div class="topline"><span class="cap" id="region">Свободная карта</span><button id="overview"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/></svg>Вся карта</button></div>
+<h1 id="areaTitle">Москва</h1>
+<div class="line"><div class="seg" id="mode" role="group" aria-label="Чтение"><button aria-pressed="true">По руслам</button><button aria-pressed="false">Вертикаль</button></div><div class="seg" id="tune" role="group" aria-label="Строй"><button aria-pressed="false">Свободно</button><button aria-pressed="true">Лад</button></div></div>
+<div id="graph"><canvas id="score"></canvas><canvas id="head"></canvas><span id="pin"></span><input type="range" aria-label="Позиция" min="0" max="300" step=".1" value="0" id="seek"></div><div id="timeLine"></div>
+<div class="timebar"><div class="flex"><button id="start" aria-label="В начало"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 5V19M19 5L8 12l11 7Z"/></svg></button><button id="play" disabled aria-label="Играть"><svg viewBox="0 0 24 24"><path id="icon" d="M6 3L21 12 6 21Z"/></svg></button><button id="skip" aria-label="Вперёд на 10 секунд"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M20 11A8 8 0 1 0 18 17"/><text x="6" y="15.5" font-size="9" stroke="none" fill="currentColor">10</text></svg></button></div>
+<div id="time"><b id="clock">00:00</b><span> / 05:00</span></div><button id="repeat" aria-pressed="false" aria-label="Повторять"><svg viewBox="0 0 24 24"><path d="M19 10V7H4m3-3L4 7l3 3M5 14v3h15m-3 3 3-3-3-3"/></svg></button></div>
+<div id="status" role="status"></div>
+<div class="flex" id="count"><span class="cap" id="summary"></span><button id="reset" hidden>Открепить</button><label class="limitBox">Лимит <select id="polyphony" aria-label="Лимит голосов"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
+<div id="voices"></div><div id="mixLegend" hidden><span><b>S</b> Соло</span><span><b>M</b> Заглушить</span><button type="button" id="clearMix" title="Снять соло и заглушение со всех рек">Сбросить S/M</button></div><p id="helpText"></p>
+</section></article>
+<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a><button id="download">Данные карты ↓</button></span><span>Patch34 &nbsp; / &nbsp; Гидрография &nbsp; 09 &nbsp; / &nbsp; Ока</span></footer></main>
+<aside id="editorBox" aria-label="Редактор оформления">
+<div id="edTop">
+<div id="edHandle" title="Перетащи панель"><svg viewBox="0 0 12 18"><path d="M3 3h.1M9 3h.1M3 9h.1M9 9h.1M3 15h.1M9 15h.1" stroke-width="3"/></svg>Оформление</div>
+<button id="edPlay" aria-label="Играть" title="Воспроизведение"><svg viewBox="0 0 24 24"><path id="edIcon" d="M6 3L21 12 6 21Z"/></svg></button><span id="edClock">00:00</span>
+<button id="edMove" aria-label="Перенести на другой край" title="Перенести на другой край"><svg viewBox="0 0 24 24"><path d="M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></button>
+<button id="edClose" aria-label="Закрыть редактор" title="Закрыть"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+</div>
+<div id="edTabs"></div>
+<div id="edScroll"></div>
+<div id="edFooter">
+<div class="eBar">
+<button id="edUndo" aria-label="Отменить изменение" title="Отменить"><svg viewBox="0 0 24 24"><path d="M3 10h11a6 6 0 0 1 0 12h-4M9 4l-6 6 6 6" transform="translate(0 -1)"/></svg></button>
+<button id="edRedo" aria-label="Вернуть изменение" title="Вернуть"><svg viewBox="0 0 24 24"><path d="M3 10h11a6 6 0 0 1 0 12h-4M9 4l-6 6 6 6" transform="translate(24 -1) scale(-1 1)"/></svg></button>
+<button id="edCompare" aria-pressed="false" title="Переключить между исходным и своим вариантом">Оригинал</button>
+<button id="edReset">Сбросить всё</button>
+</div>
+<div class="eFiles"><button id="edImport">Загрузить</button><button id="edText" title="Скопировать или вставить JSON">Код</button><button id="edExport"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Скачать JSON</button></div>
+<input hidden type="file" id="edFile" accept=".json,application/json,text/plain">
+<div role="status" id="edInfo">Настройки можно отправить файлом JSON.</div>
+</div>
+</aside>
+<dialog id="edDialog" aria-labelledby="edDialogTitle">
+<div class="flex"><strong id="edDialogTitle">Код оформления</strong><button id="edCancel" aria-label="Закрыть окно">×</button></div>
+<p>Скопируй код, чтобы прислать его в чат. Сюда же можно вставить сохранённый код и применить его.</p>
+<textarea id="edCode" aria-label="JSON оформления" spellcheck="false" maxlength="64000"></textarea><p id="edMessage" role="status"></p>
+<div class="eFiles"><button id="edCopy">Скопировать</button><button id="edPaste">Применить</button></div></dialog>
+<dialog id="about"><div class="flex"><h2>Как слушать</h2><button id="close" aria-label="Закрыть">×</button></div>
+<p><b>По Оке.</b> Выбери «По Оке» и нажми «Играть». За пять минут карта пройдёт от Калуги до Рязани. Нажми на название города под картой, чтобы перейти к нему. Последние десять секунд карта задержится у Рязани. Расстояния приблизительные. Можно менять масштаб и слушать Оку соло. Чтобы перейти к свободной карте, потяни её мышью. При включении маршрута на ходу сохранится текущая позиция плеера.</p>
+<p>Найди место по названию или перетащи карту. Чтобы вернуться к исходному виду, выбери город Москву в поиске. Меняй масштаб колесом, кнопками или двумя пальцами. Нажми ▶ и двигай карту во время звучания. Музыка будет постепенно меняться. По умолчанию пятиминутная партитура повторяется. Повтор можно выключить кнопкой справа от времени.</p>
+<p><!--BACKEND--> При движении карты звучит прежняя партитура, пока следующий участок не будет готов. Затем голоса плавно переходят к новым высотам.</p>
+<p><b>Как услышать одну реку.</b> Нажми S рядом с её названием. Можно выбрать несколько рек. Кнопка M заглушает голос. Повторное нажатие снимает выбор. Остальные голоса сохраняют свою громкость. Чтобы вернуть все голоса, нажми «Сбросить S/M».</p>
+<p>Выбор действует до перезагрузки страницы. Соло работает, пока выбранная река есть в списке. Когда она вернётся, соло включится снова. У одноимённых русел общая настройка.</p>
+<p><b>От 1 до 12 голосов.</b> Лимит задаёт максимум. Если в кадре две реки, плеер покажет две строки. Первые шесть мест получают преимущественно длинные участки. Для остальных плеер ищет короткие русла в разных частях карты и играет их тише. По умолчанию лимит равен восьми.</p><p>Нажми на русло или название в списке, чтобы закрепить реку, пока она видна. При полном наборе закреплений новая река заменит самое раннее закрепление. Из одноимённых русел выбирается одно.</p>
+<p><b>По руслам.</b> Точки проходят видимые участки по направлению линий на карте. Каждая проходит свою длину за пять минут. Это музыкальное время, скорость воды здесь не измеряется.</p>
+<p><b>Вертикаль.</b> Линия идёт с запада на восток. Если пересечений несколько, голос следует за ближайшим к предыдущей высоте. В промежутках он затихает. Можно услышать паузы.</p>
+<p><b>Свободно.</b> Чем севернее точка в окне, тем выше звук. От нижней границы до верхней 2½ октавы. <b>Лад</b> мягко притягивает звук к ре-мажорной пентатонике. На поворотах остаётся больше свободного движения. В обоих режимах слышны плавные скольжения.</p>
+<p>Каждой реке соответствует один голос синтезатора. Значок рядом с названием показывает форму волны — синус, треугольник или пилу. График показывает высоту звука. Чтобы перемотать пьесу, проведи по графику.</p>
+<p>Карта собрана из <a href="https://download.openstreetmap.fr/extracts/russia/central_federal_district/" target="_blank" rel="noopener">выгрузок OSM France</a> от 23 и 27 декабря 2026 года. Включены реки, ручьи и каналы, в том числе подземные. Геометрия упрощена. Озёра, дороги и леса служат ориентирами. Охват включает Москву, Московскую, Калужскую, Тульскую и Рязанскую области. Подробность зависит от исходных данных.</p></dialog>
+<!--REGION-->
+<script>/*APP*/</script>
+<!--
+MIT License
+
+Copyright (c) 2026 Aleksei Vorobev
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
+This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+
+
+--></body></html>
