@@ -72,7 +72,7 @@ const tint=(hex,amount)=>hex+Math.round(Math.max(0,Math.min(1,amount))*255).toSt
 
 const riverFont="italic 16px Georgia,serif",cityFont="bold 18px Georgia,serif";
 const D=300,N=3000;
-const kind=['','Ручей','Канал','Река'],wave=['Синус','Треугольник','Синус','Треугольник','Пила','Синус'];
+const kind=['','Ручей','Канал','Река'],wave=['Синус','Треугольник','Пила'];
 function inside(q,v){return q.a<=v.r&&q.b<=v.b&&q.c>=v.l&&q.d>=v.t}
 // Clip to the viewport and keep separate stretches separate across exits.
 function clip(q,v){
@@ -203,18 +203,19 @@ function arrange(chosen,v,flow,lad=true){
  // A bounded 3 dB/octave tilt per fundamental, before ensemble normalization.
  // Keep a single-river score unchanged. Timbre, unison and detail weights still apply.
  const centre=1200*Math.log2(360/288);
- let weights=[18.5,32,26,33,6.6,28],rms=[.707,.566,.707,.566,.577,.707];
+ // Oscillator numbers no longer determine the level of a river.
+ const rms=.707;
  for(let i=0;i<n;i++){
   const a=parts[i],relative=clamp((chosen[i].len/Math.max(v.w,v.h))**.18,.65,1.15);
   a.gain=gauss((lad?a.lad:a.free).map((c,j)=>{
    let pile=0;
    for(let b of parts)pile+=b.A[j]*Math.exp(-(((c-(lad?b.lad:b.free)[j])/30)**2));
    const trim=n===1?1:10**(clamp((c-centre)/400,-3.5,3)/20);
-   return trim*weights[(chosen[i].slot??i)%6]*relative*(chosen[i].detail?.53:1)/Math.max(1,pile)**.44
+   return trim*26*relative*(chosen[i].detail?.53:1)/Math.max(1,pile)**.44
   }),22)
  }
  let balance=gauss(arr().map((_,j)=>{
-  let sum=0;for(let i=0;i<n;i++)sum+=(parts[i].gain[j]*parts[i].A[j]*rms[(chosen[i].slot??i)%6])**2;
+  let sum=0;for(let i=0;i<n;i++)sum+=(parts[i].gain[j]*parts[i].A[j]*rms)**2;
   return 44/Math.max(Math.sqrt(sum),13)
  }),24);
  for(let i=0;i<n;i++){
@@ -226,7 +227,7 @@ function arrange(chosen,v,flow,lad=true){
   const norm=gauss(arr().map((_,j)=>{
    let total=0;
    for(let i=0;i<n;i++){
-    const p=parts[i];total+=p.vol[j]*rms[(chosen[i].slot??i)%6]
+    const p=parts[i];total+=p.vol[j]*rms
    }
    return Math.min(1,.88/Math.max(.001,total))
   }),18);
@@ -284,6 +285,10 @@ class Hydro{
   this.attack=1/Math.round(sr*.16);this.release=1/Math.round(sr*.26);
   this.voiceIn=1/Math.round(sr*.09);this.voiceOut=1/Math.round(sr*.135);
   this.mixMask=4095;
+  this.wave=new Uint8Array(12);
+  this.waveMix=Float64Array.from({length:36},(_,i)=>i%3===0?1:0);
+  this.waveFrom=new Float64Array(36);this.waveLeft=new Uint32Array(12);
+  this.fadeSamples=Math.round(sr*.24);
   this.sr=sr;this.speed=1;this.seq=0;this.wraps=0;this.gate=0;this.play=false;this.t=0;this.parts=[];
   this.f=new Float64Array(12).fill(440);this.v=new Float64Array(12);
   this.tri=new Float64Array(12);this.phase=new Float64Array(12);
@@ -305,7 +310,49 @@ class Hydro{
   }
   this.left=this.span
  }
+ // Three amplitude ramps share one phase. Retarget from the current mix,
+ // including when the user picks a third shape during a transition.
+ setWaves(waves){
+  for(let i=0;i<12;i++){
+   const kind=waves[i];
+   if(!Number.isInteger(kind)||kind<0||kind>2||kind===this.wave[i])continue;
+   this.wave[i]=kind;
+   const n=this.waveLeft[i]=this.gate&&this.v[i]>1e-7?this.fadeSamples:0;
+   for(let k=0;k<3;k++){
+    const j=3*i+k,to=kind===k?1:0;
+    this.waveFrom[j]=this.waveMix[j];
+    if(!n)this.waveMix[j]=to
+   }
+  }
+ }
+ sample(i,p,d){
+  const j=i*3,m=this.waveMix;
+  if(this.waveLeft[i]){
+   const u=1-(--this.waveLeft[i])/this.fadeSamples,a=u*u*(3-2*u);
+   for(let k=0;k<3;k++){
+    const from=this.waveFrom[j+k];
+    m[j+k]=from+((this.wave[i]===k?1:0)-from)*a
+   }
+  }
+  // Centre the rising edges on the sine's zero crossing. Keep the
+  // integrator warm, so switching to triangle never starts from zero.
+  const q=p<.75?p+.25:p-.75;
+  const sq=(q<.5?1:-1)+this.blep(q,d)-this.blep(q<.5?q+.5:q-.5,d);
+  this.tri[i]=(this.tri[i]+sq*d)*(1-d);
+  const pos=p*8192,z=pos|0;
+  let x=m[j]*(this.sine[z]+(pos-z)*(this.sine[z+1]-this.sine[z]));
+  x+=m[j+1]*4.8*this.tri[i];
+  if(m[j+2]){
+   const r=p<.5?p+.5:p-.5;
+   x+=m[j+2]*.72*(r*2-1-this.blep(r,d))
+  }
+  return x
+ }
  set(m){
+  if(m.waves){
+   this.setWaves(m.waves);
+   if(m.seq==null&&m.speed==null&&m.mixMask==null&&!m.parts&&!m.packed&&m.play==null&&m.t==null)return
+  }
   // A live tempo change leaves the cursor, oscillator phases and current morph intact.
   if(m.speed!=null){
    if(Number.isFinite(m.speed)&&m.speed>=.5&&m.speed<=24)this.speed=m.speed;
@@ -381,12 +428,7 @@ class Hydro{
     else this.f[i]+=(h-this.f[i])*this.fc;
     this.v[i]+=(v-this.v[i])*this.vc;
     let p=this.phase[i],d=this.f[i]/sr,x;
-    const shape=i%6;
-    if(shape===1||shape===3){
-     const sq=(p<.5?1:-1)+this.blep(p,d)-this.blep(p<.5?p+.5:p-.5,d);
-     this.tri[i]=(this.tri[i]+sq*d)*(1-d);x=4*this.tri[i]
-    }else if(shape===4)x=p*2-1-this.blep(p,d);
-    else {const pos=p*8192,z=pos|0;x=this.sine[z]+(pos-z)*(this.sine[z+1]-this.sine[z])}
+    x=this.sample(i,p,d);
     this.phase[i]=p+d>=1?p+d-1:p+d;s+=this.v[i]*x*(g*g*(3-2*g))
    }
    if(this.play&&this.left>0)this.left--;
@@ -659,25 +701,61 @@ function reachKm(points){
  }
  return metres/1000
 }
+// Keep the user's choice on the atlas feature, even if its oscillator is reused.
+const timbres=new Map();
+const wavePaths=['M1 10C5 -1 10 -1 15 10S25 21 29 10','M1 10L8 2L22 18L29 10','M1 17L14 3V17L28 3V17'];
+function waveOf(r){return timbres.get(r.q.id)??0}
+function waveMessage(){
+ const waves=new Int8Array(12).fill(-1);
+ for(const r of chosen)waves[r.slot]=waveOf(r);
+ return waves
+}
+function waveControl(r){
+ const label=document.createElement('label');
+ label.className='waveControl';
+ label.innerHTML='<svg viewBox="0 0 30 20" aria-hidden="true"><path/></svg><select></select>';
+ const select=label.querySelector('select');
+ wave.forEach((name,i)=>select.add(new Option(name,String(i))));
+ let pointer=false;
+ select.onpointerdown=()=>{pointer=true};
+ select.onkeydown=select.onblur=()=>{pointer=false};
+ select.onchange=()=>{
+  const value=select.selectedIndex;
+  if(value<0||value>=wave.length)return;
+  if(value===0)timbres.delete(r.q.id);else timbres.set(r.q.id,value);
+  syncWave(label,r);
+  if(send)send({waves:waveMessage()});
+  if(pointer)select.blur()
+ };
+ syncWave(label,r);
+ return label
+}
+function syncWave(label,r){
+ const value=waveOf(r),el=label.querySelector('select');
+ el.selectedIndex=value;
+ el.setAttribute('aria-label','Форма волны · '+titleFor(r));
+ el.title='Форма волны · '+wave[value]+' · '+titleFor(r);
+ label.querySelector('path').setAttribute('d',wavePaths[value])
+}
 function names(){
  const root=$('voices');
  while(root.children.length>chosen.length)root.lastElementChild.remove();
  chosen.forEach((r,i)=>{
   const key=r.q.id+'-'+r.slot,old=root.children[i],cur=pins.includes(r.q.id),s=titleFor(r);
-  const tooltip=s+(r.detail?' · Тихий голос':'')+' · '+reachKm(r.p).toFixed(2)+' км · '+wave[r.slot%6];
+  const tooltip=s+(r.detail?' · Тихий голос':'')+' · '+reachKm(r.p).toFixed(2)+' км';
   if(old&&old.dataset.key===key){
-   const label=old.firstElementChild;label.title=tooltip;label.setAttribute('aria-pressed',cur);return
+   const label=old.firstElementChild;label.title=tooltip;label.setAttribute('aria-pressed',cur);syncWave(old.querySelector('.waveControl'),r);return
   }
   const b=document.createElement('button');
   b.style.setProperty('--c',colors[chosen[i].slot]);b.setAttribute('aria-pressed',cur);
 
-  b.innerHTML='<i>'+(i+1)+'</i><span></span><svg viewBox="0 0 30 20"><path d="'+(['M1 10C5 -1 10 -1 15 10S25 21 29 10','M1 10L8 2L22 18L29 10','M1 10C5 -1 10 -1 15 10S25 21 29 10','M1 10L8 2L22 18L29 10','M1 17L14 3V17L28 3V17','M1 10C5 -1 10 -1 15 10S25 21 29 10'][r.slot%6])+'"/></svg><code></code>';
+  b.innerHTML='<i>'+(i+1)+'</i><span></span><code></code>';
   b.querySelector('span').textContent=s;
   b.onclick=()=>toggle(r);
   b.className='river';
   b.title=tooltip;
   const row=document.createElement('div');row.className='channel';row.dataset.key=key;
-  row.append(b,mixButton(r,true),mixButton(r,false));
+  row.append(b,waveControl(r),mixButton(r,true),mixButton(r,false));
   row.onpointerenter=()=>{hover=i;graph();draw()};
   row.onpointerleave=()=>{hover=-1;graph();draw()};if(old)old.replaceWith(row);else root.append(row)
  });
@@ -701,7 +779,7 @@ function deliver(reposition=false){
   const packed=new Float32Array(6002*(1+Math.max(-1,...chosen.map(r=>r.slot))));
   let mask=0;
   chosen.forEach((r,i)=>{const k=r.slot*6002;mask|=1<<r.slot;packed.set(voices[i].hz,k);packed.set(voices[i].vol,k+3001)});
-  msg.mask=mask;msg.packed=packed;
+  msg.mask=mask;msg.packed=packed;msg.waves=waveMessage();
  }
  send(msg);dirty=false
 }

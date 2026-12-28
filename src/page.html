@@ -333,8 +333,14 @@ header{display:flex;justify-content:space-between}
 }
 </style><style>
 #voices{container-type:inline-size}
-#voices .channel{display:grid;grid-template-columns:minmax(0,1fr) 32px 32px;align-items:center;column-gap:4px;border-bottom:1px solid var(--edge)}
-#voices .channel .river{border:0;grid-template-columns:24px minmax(0,1fr) 26px 80px;gap:7px;min-height:36px;padding-right:6px}
+#voices .channel{display:grid;grid-template-columns:minmax(0,1fr) 38px 32px 32px;align-items:center;column-gap:4px;border-bottom:1px solid var(--edge)}
+#voices .channel .river{border:0;grid-template-columns:24px minmax(0,1fr) 80px;gap:7px;min-height:36px;padding-right:6px}
+#voices .waveControl{position:relative;display:grid;place-items:center;box-sizing:border-box;height:29px;border:1px solid var(--rule);border-radius:3px;color:var(--ink)}
+#voices .waveControl svg{width:23px;margin-right:6px}
+#voices .waveControl::after{content:"";position:absolute;right:3px;top:calc(50% - 2px);border:3px solid transparent;border-top-color:currentColor}
+#voices .waveControl select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1;font:15px Plex,Arial,sans-serif}
+#voices .waveControl:hover{background:var(--hover);border-color:var(--sub)}
+#voices .waveControl:focus-within{outline:2px solid var(--rust);outline-offset:-2px}
 #voices .quiet .river{opacity:.54}
 #voices .quiet .river:is(:hover,:focus-visible){opacity:1}
 #voices .channel .mixKey{display:flex;align-items:center;justify-content:center;min-height:0;height:29px;padding:0;border:1px solid var(--rule);border-radius:3px;font:600 13px Plex,Arial,sans-serif;color:var(--sub);background:transparent}
@@ -352,15 +358,14 @@ header{display:flex;justify-content:space-between}
  #voices:has(.channel:nth-child(9)) .channel{padding-right:5px}
 }
 @media(max-width:895px),(pointer:coarse){
- #voices .channel{grid-template-columns:minmax(0,1fr) 40px 40px;min-height:48px}
- #voices .channel .mixKey{height:39px;font-size:15px}
+ #voices .channel{grid-template-columns:minmax(0,1fr) 42px 40px 40px;min-height:48px}
+ #voices .waveControl,#voices .channel .mixKey{height:39px;font-size:15px}
  #voices .channel .river{min-height:47px}
  #mixLegend{min-height:44px}
  #clearMix{min-height:44px}
 }
 @container (max-width:362px){
  #voices .channel .river{grid-template-columns:24px minmax(0,1fr) 72px;gap:5px;padding-right:2px}
- #voices .river svg{display:none}
  #voices .river code{font-size:13px}
 }
 @container (max-width:307px){
@@ -577,12 +582,15 @@ header .brand b svg{width:37px;height:23px}
 <p id="speedHelp">На скорости 1× один проход занимает пять минут. На скорости 24× он длится всего 12,5 секунды. Чем быстрее движутся точки, тем легче уловить мелодию. Высота звука в каждой точке остаётся прежней.</p>
 <p>Под словом «Скорость» указана длительность прохода. Счётчик и кнопка перемотки на десять секунд работают по времени пятиминутной партитуры. По графику можно перемещаться мышью.</p>
 <p>Пробел запускает музыку и ставит её на паузу. По умолчанию музыка повторяется. Кнопка справа от счётчика отключает повтор.</p></details>
+<details><summary>Как изменить тембр реки</summary>
+<p>Нажми на значок волны рядом с частотой. У новых рек по умолчанию звучит синус. Треугольник добавляет мягкие обертоны, а пила звучит ярче. Попробуй включить <kbd>S</kbd> у одной реки и менять форму на ходу.</p>
+<p>Выбор сохраняется за рекой, пока открыта карта. В ссылку попадут формы волн всех рек в кадре. «Сбросить S/M» меняет только соло и заглушение.</p></details>
 <details><summary>Соло, заглушение и закрепление рек</summary>
 <p><kbd>S</kbd> оставляет только выбранные голоса. Можно включить соло у нескольких рек сразу. <kbd>M</kbd> заглушает отдельный голос. Повторное нажатие отменяет выбор, а «Сбросить S/M» возвращает все голоса.</p>
 <p>Если все реки с соло исчезнут из списка, снова зазвучат остальные голоса, кроме заглушённых. Стоит одной из выбранных рек вернуться, и соло включится снова. У одноимённых рек общие настройки.</p>
 <p>Нажми на русло или название, чтобы закрепить реку в списке, пока она видна на карте. Нажми ещё раз, чтобы открепить. Если все места заняты закреплёнными реками, новая заменит ту, которую ты закрепил первой.</p></details>
 <details><summary>Как поделиться тем, что сейчас звучит</summary>
-<p>Нажми «Поделиться» вверху карты. В буфер обмена скопируется ссылка на этот участок и момент звучания. Сохранятся масштаб, оформление, скорость, режимы, состав голосов и настройки соло и заглушения.</p>
+<p>Нажми «Поделиться» вверху карты. В буфер обмена скопируется ссылка на этот участок и момент звучания. Сохранятся масштаб, оформление, скорость, режимы, состав голосов, формы волн и настройки соло и заглушения.</p>
 <p>У того, кто откроет ссылку, музыка будет на паузе. Достаточно нажать пробел. Если пропорции экранов разные, вокруг карты могут появиться поля. Они исчезнут при первом движении карты или смене масштаба.</p></details>
 </div>
 <div role="tabpanel" id="projectPage" aria-labelledby="projectTab" tabindex="0" hidden>
