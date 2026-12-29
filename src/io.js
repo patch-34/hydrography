@@ -10,7 +10,7 @@ async function resource(key,signal){
   const raw=atob(embedded[key]);bytes=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
  }else{
-  const result=await fetch(resourcePath(key),{signal,credentials:'same-origin'});
+  const result=await fetch(resourcePath(key),{signal,credentials:'same-origin',priority:key==='search'?'low':'auto'});
   if(!result.ok)throw Error('HTTP '+result.status);
   bytes=new Uint8Array(await result.arrayBuffer())
  }
@@ -66,10 +66,11 @@ async function requestTiles(planNow,attempt=0){
   db.layers=layers;activeSet=planNow.signature;
   clearTimeout(loadTimer);message();warmLater();
   if(scoreWorker)try{scoreWorker.postMessage({rows:layers[0]})}catch{fallback()}
-  paint(true);capture();
+  if(!opening)paint(true);capture();
  }catch(e){
   if(token!==requestId)return;
   clearTimeout(loadTimer);
+  revealMap();
   if(attempt<2){
    message('Загрузка карты…');retryTimer=setTimeout(()=>requestTiles(desired,attempt+1),attempt?1600:450);
   }else{
@@ -106,7 +107,7 @@ function indexPlaces(){
  });
 }
 function visiblePlaces(view,limit){
- if(limit<=2)return db.places;
+ if(!searchReady||limit<=2)return db.places;
  const local=[];
  for(let i=Math.floor(view.l/cellSize);i<=Math.floor(view.r/cellSize);i++)
   for(let j=Math.floor(view.t/cellSize);j<=Math.floor(view.b/cellSize);j++){

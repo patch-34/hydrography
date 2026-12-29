@@ -16,6 +16,8 @@ def render(offline):
  meta['relief']=json.loads((relief/'index.json').read_text())
  with gzip.open(tiles/'search.bin','rt',encoding='utf-8') as index:
   places=json.load(index)[0]
+ # A small label set is available before the full national search index.
+ meta['firstPlaces']=[p for p in places if p[1]<=1 or (abs(p[3])<=12500 and abs(p[4])<18000)]
  meta['views']={}
  def view(lon,lat,w):
   if lon<0:lon+=360
@@ -34,6 +36,7 @@ def render(offline):
  data='<script id="atlasInfo" type="application/json">'+json.dumps(meta,ensure_ascii=False).replace('<','\\u003c')+'</script>'
  page=read('page.html')
  if offline:
+  page='\n'.join(line for line in page.split('\n') if not line.startswith('<link rel="preload"'))
   packs={file.stem:encode(file) for file in sorted(relief.glob('*.bin'))}
   data+='<script id="localRelief" type="application/json">'+json.dumps(packs)+'</script>'
   data+='<script id="localAtlas" type="application/json"><!--LOCAL--></script>'

@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="ru" ><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Гидрография · Свободная карта</title>
+<link rel="preload" href="body.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="title.woff" as="font" type="font/woff" crossorigin>
 <meta name="description" content="Выбери участок карты и послушай, как изгибы рек России превращаются в музыку. Звуковая карта Алексея Воробьёва.">
 <link rel="canonical" href="https://rivers.patch34.com/">
 <meta property="og:url" content="https://rivers.patch34.com/">
@@ -380,8 +382,12 @@ header .brand b svg{width:37px;height:23px}
  #about #close{width:2rem}
  #about [role=tabpanel]{padding-block:1.4rem}
 }
-</style></head>
-<body><main>
+#openingNote{position:fixed;top:45%;left:0;width:100%;text-align:center;color:var(--sub);font:16px Plex,Arial,sans-serif;pointer-events:none}
+#openingNote[hidden]{display:none}
+.opening main{visibility:hidden;opacity:0}
+@media(prefers-reduced-motion:no-preference){main{transition:opacity .19s ease-out}}
+</style><script>document.documentElement.classList.add('opening')</script></head>
+<body><div id="openingNote" role="status">Открываю карту…</div><noscript><style>#openingNote{display:none}</style>Для карты нужен JavaScript.</noscript><main>
 <header><div class="brand"><b><svg viewBox="0 0 42 24"><path d="M0 6C16 6 21 -5 42 6M0 12C16 12 21 1 42 12M0 18C16 18 21 7 42 18"/></svg></b><span>Гидрография</span></div>
 <nav><button id="sail" hidden type="button" aria-pressed="false" title="Десять минут по Оке от Калуги до Нижнего Новгорода"><svg viewBox="0 0 24 24"><path d="M4 17c0-6 16-2 16-9 0-4-8-5-10-1"/><circle cx="4" cy="19" r="2"/><circle cx="8" cy="7" r="2"/></svg><span>По Оке</span></button><button type="button" id="share" aria-label="Поделиться участком" title="Скопировать ссылку на этот участок и момент звучания"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5l5-5M8.5 9.5l-3 3a4.25 4.25 0 0 0 6 6l3-3M15.5 14.5l3-3a4.25 4.25 0 0 0-6-6l-3 3"/></svg><span>Поделиться</span></button>
 <button id="help" aria-label="Как слушать" aria-haspopup="dialog" aria-controls="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.8 2.4c-1.2.8-1.8 1-1.8 2.6m0 3v.2"/></svg><span>Как слушать</span></button><button type="button" id="projectLink" aria-haspopup="dialog" aria-controls="about">О проекте</button></nav></header>
@@ -413,7 +419,7 @@ header .brand b svg{width:37px;height:23px}
 <div class="flex" id="count"><span class="cap" id="summary"></span><button id="reset" hidden>Открепить</button><label class="limitBox">Лимит <select id="polyphony" aria-label="Лимит голосов"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
 <div id="voices"></div><div id="mixLegend" hidden><span><b>S</b> Соло</span><span><b>M</b> Заглушить</span><button type="button" id="clearMix" title="Снять соло и заглушение со всех рек">Сбросить S/M</button></div><p id="helpText"></p>
 </section></article>
-<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> · <a target="_blank" rel="noopener" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф Mapzen</a><button id="download">Данные участка ↓</button></span><span id="credits"><button id="authorLink" type="button" aria-haspopup="dialog" aria-controls="about">Алексей Воробьёв / patch34</button><span>Гидрография · 16</span></span></footer></main>
+<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> · <a target="_blank" rel="noopener" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф Mapzen</a><button id="download">Данные участка ↓</button></span><span id="credits"><button id="authorLink" type="button" aria-haspopup="dialog" aria-controls="about">Алексей Воробьёв / patch34</button><span>Гидрография · 20</span></span></footer></main>
 <div id="shareStatus" role="status" aria-live="polite" hidden></div>
 <dialog id="shareFallback" aria-labelledby="shareTitle"><div class="flex"><h2 id="shareTitle">Ссылка на участок</h2><button id="shareClose" aria-label="Закрыть">×</button></div>
 <p>Браузер не дал скопировать ссылку автоматически. Нажми ⌘C или Ctrl+C.</p><input id="shareURL" type="text" readonly aria-label="Ссылка на выбранный участок"></dialog>
@@ -447,7 +453,7 @@ header .brand b svg{width:37px;height:23px}
 <p>Под словом «Скорость» указана длительность прохода. Счётчик и кнопка перемотки на десять секунд работают по времени пятиминутной партитуры. По графику можно перемещаться мышью.</p>
 <p>Пробел запускает музыку и ставит её на паузу. По умолчанию музыка повторяется. Кнопка справа от счётчика отключает повтор.</p></details>
 <details><summary>Как изменить тембр реки</summary>
-<p>Нажми на значок волны рядом с частотой. У новых рек по умолчанию звучит синус. Треугольник добавляет мягкие обертоны, а пила звучит ярче. Попробуй включить <kbd>S</kbd> у одной реки и менять форму на ходу.</p>
+<p>Нажми на значок волны рядом с частотой. У новых рек по умолчанию звучит синус. Треугольник добавляет мягкие обертоны, а пила звучит ярче. На высоких частотах громкость пилы и треугольника плавно снижается, чтобы за ними оставались слышны другие реки. Попробуй включить <kbd>S</kbd> у одной реки и менять форму на ходу.</p>
 <p>Выбор сохраняется за рекой, пока открыта карта. В ссылку попадут формы волн всех рек в кадре. «Сбросить S/M» меняет только соло и заглушение.</p></details>
 <details><summary>Соло, заглушение и закрепление рек</summary>
 <p><kbd>S</kbd> оставляет только выбранные голоса. Можно включить соло у нескольких рек сразу. <kbd>M</kbd> заглушает отдельный голос. Повторное нажатие отменяет выбор, а «Сбросить S/M» возвращает все голоса.</p>

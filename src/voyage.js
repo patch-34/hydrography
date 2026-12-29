@@ -49,7 +49,7 @@ function caption(){
  $('region').textContent=touring?(chapter?'II · ':'I · ')+Math.round(trip.km*trip.distanceAt(t/D))+' / '+Math.round(trip.km)+' КМ':'Свободная карта';
 }
 function placeTitle(){
- if(touring||!searchReady)return;
+ if(touring||(!searchReady&&!db.places.length))return;
  let best=null,d=Infinity;
  for(const p of db.places){
   if(p[1]>1)break;

@@ -33,6 +33,7 @@ const terrain=(()=>{
  const names=['plain','gray','physical'],picker=$('terrainMode'),preference='hydro.terrain';
  const local=$('localRelief'),files=local?JSON.parse(local.textContent):null;
  local?.remove();
+ let ready=true;
  let mode=2,queued=0,delay,active='',requests=null,budget=110;
  function set(n){
   mode=n;
@@ -69,12 +70,12 @@ const terrain=(()=>{
  }
  function refresh(){
   if(!queued)queued=setTimeout(()=>requestAnimationFrame(()=>{
-   queued=0;if(mode&&v&&!changing)paint()
+   queued=0;if(mode&&v&&!changing){paint();presentMap()}
   }),65)
  }
  async function group(id){
   if(files)return new Blob([Uint8Array.from(atob(files[id]),ch=>ch.charCodeAt(0))]);
-  const res=await fetch('data/relief-15/'+id+'.bin',{priority:'low'});
+  const res=await fetch('data/relief-15/'+id+'.bin',{priority:opening?'auto':'low'});
   if(!res.ok)throw Error('Terrain');
   return res.blob()
  }
@@ -117,7 +118,7 @@ const terrain=(()=>{
     if(retried.size>192)retried.delete(retried.values().next().value)
    }
   }
-  finally{waiting.delete(key)}
+  finally{waiting.delete(key);if(!signal?.aborted)refresh()}
  }
  function schedule(tasks){
   const id=tasks.map(q=>q.key).join('/');
@@ -146,6 +147,7 @@ const terrain=(()=>{
  }
  const sheet=document.createElement('canvas');
  function draw(c,fast){
+  ready=true;
   if(!mode||!inkSet.relief||!window.createImageBitmap){schedule([]);return 0}
   const ideal=Math.log2(360*region.projection.mx/(unit*256));
   const z=clamp(Math.floor(ideal+.25),4,13);
@@ -180,9 +182,20 @@ const terrain=(()=>{
   const ctx=canvas(sheet,W,H);
   let any=false;
   for(const rows of groups){
+   // Decode a layer offscreen, then swap the whole visible level at once.
+   // If a tile failed, keep the coarser image under its footprint.
+   let pending=false;
+   for(const q of rows){
+    if(images.has(q.key)||retry.get(q.key)>Date.now())continue;
+    if(atlas[q.key]){
+     if(!fast)load(q);
+     pending=true;ready=false
+    }else if(dynamic&&q.z===z)pending=true
+   }
+   if(pending&&(!fast||opening))continue;
    for(const q of rows){
     const picture=images.get(q.key);
-    if(!picture){if(!fast&&atlas[q.key])load(q);continue}
+    if(!picture)continue;
     images.delete(q.key);images.set(q.key,picture);
     const n=picture.height;
     ctx.drawImage(picture,(mode-1)*n,0,n,n,q.l,q.t,q.w,q.h);any=true
@@ -192,5 +205,5 @@ const terrain=(()=>{
   c.globalAlpha=inkSet.relief/100;c.drawImage(sheet,0,0,W,H);
   return inkSet.relief/100
  }
- return {draw,set,get mode(){return mode}}
+ return {draw,set,get ready(){return ready},get mode(){return mode}}
 })();

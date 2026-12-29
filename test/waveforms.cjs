@@ -51,8 +51,8 @@ for(const sr of [44100,48000,96000]){
   for(let j=1;j<x.length;j++)if(x[j-1]<0&&x[j]>=0)crossings++;
   assert(Math.abs(crossings-431)<=1);
  }
- assert(levels[2]>.48*levels[0]&&levels[2]<.7*levels[0]);
- assert(Math.abs(levels[1]/levels[0]-1)<.09);
+ assert(levels[2]>.31*levels[0]&&levels[2]<.35*levels[0]);
+ assert(Math.abs(levels[1]/levels[0]-.89)<.035);
  run(ref,sr*6);
  assert.equal(h.phase[0],ref.phase[0]);
  assert.equal(h.t,ref.t);
@@ -72,4 +72,19 @@ for(const sr of [44100,48000,96000]){
  h.set({waves:[1]});assert(!run(h,2048).some(Boolean));
  assert.equal(h.waveMix[1],1);
  console.log('Waveform, cursor, mute, phase, morph and pause OK',sr,levels)
+}
+// Check fixed gain differences against the original per-shape voicing.
+for(const sr of [44100,48000,96000]){
+ const engine=new Hydro(sr),baseline=new Hydro(sr);
+ baseline.sawTrim.fill(.72);baseline.triTrim.fill(4.8);
+ for(const wave of [0,1,2])for(const hz of [180,360,540,864]){
+  const msg={t:0,play:true,repeat:true,seq:1,waves:[wave],parts:[{...tone,hz:new Float32Array(3001).fill(hz)}]};
+  for(const h of [engine,baseline]){h.set(msg);run(h,sr/2)}
+  const energy=x=>x.reduce((s,y)=>s+y*y,0);
+  const ratio=10*Math.log10(energy(run(engine,8192))/energy(run(baseline,8192)));
+  const oct=Math.log2(hz/360);
+  const db=[0,Math.min(-.15,-.65-.6*oct),Math.min(-1.8,-4.2-2.5*oct)][wave];
+  assert(Math.abs(ratio-db)<.005);
+ }
+ console.log('PASS pitch-dependent timbre trim',sr)
 }

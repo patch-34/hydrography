@@ -299,6 +299,14 @@ class Hydro{
   this.left=0;this.span=Math.round(sr*3.6);this.step=1-Math.exp(-16/(sr*.59));
   this.sine=new Float64Array(8193);
   for(let j=0;j<=8192;j++)this.sine[j]=Math.sin(j*Math.PI/4096);
+  // Timbre trims are relative to the existing sine voicing. Compute gains
+  // once per engine, then interpolate in Hz at the actual oscillator pitch.
+  this.sawTrim=new Float64Array(1026);this.triTrim=new Float64Array(1026);
+  for(let hz=0;hz<=1025;hz++){
+   const oct=Math.log2(Math.max(1,hz)/360);
+   this.sawTrim[hz]=.72*10**(-Math.max(1.8,Math.min(7.5,4.2+2.5*oct))/20);
+   this.triTrim[hz]=4.8*10**(-Math.max(.15,Math.min(1.45,.65+.6*oct))/20)
+  }
   this.edge=1
  }
  morph(){
@@ -341,10 +349,12 @@ class Hydro{
   this.tri[i]=(this.tri[i]+sq*d)*(1-d);
   const pos=p*8192,z=pos|0;
   let x=m[j]*(this.sine[z]+(pos-z)*(this.sine[z+1]-this.sine[z]));
-  x+=m[j+1]*4.8*this.tri[i];
+  if(!m[j+1]&&!m[j+2])return x;
+  const hz=Math.min(1024,this.f[i]),k=hz|0,a=hz-k,tri=this.triTrim,saw=this.sawTrim;
+  if(m[j+1])x+=m[j+1]*(tri[k]+a*(tri[k+1]-tri[k]))*this.tri[i];
   if(m[j+2]){
    const r=p<.5?p+.5:p-.5;
-   x+=m[j+2]*.72*(r*2-1-this.blep(r,d))
+   x+=m[j+2]*(saw[k]+a*(saw[k+1]-saw[k]))*(r*2-1-this.blep(r,d))
   }
   return x
  }
@@ -463,6 +473,21 @@ function canvas(el,w,h){
  let c=el.getContext('2d');c.setTransform(DPR,0,0,DPR,0,0);
  c.globalAlpha=1;c.clearRect(0,0,w,h);return c
 }
+// Coordinate only the first frame. Transport and subsequent drags never wait.
+let opening=true,firstScore=false,fontReady=false,revealTimer=0;
+function revealMap(){
+ if(!opening)return;
+ opening=false;clearTimeout(revealTimer);
+ document.documentElement.classList.remove('opening');
+ $('openingNote').hidden=true;
+ // Give the first paint a head start over parsing the 4 MB search index.
+ if(!searchReady&&!searching)setTimeout(loadIndex,80);
+}
+function presentMap(){
+ if(!opening||!firstScore)return;
+ if(terrain.ready&&fontReady)revealMap();
+ else if(!revealTimer)revealTimer=setTimeout(revealMap,500)
+}
 /*TERRAIN*/
 function view(){
  const maxW=Math.max(region.overview[2],region.overview[3]*W/H,listening.frame?.w||0);
@@ -471,6 +496,7 @@ function view(){
  const height=listening.frame?.h||H*unit;
  v={l:cx-width/2,r:cx+width/2,t:cy-height/2,b:cy+height/2,w:width,h:height};
  follow(v);
+ if(opening&&!firstScore)paint();
  $('plus').disabled=width<=(touring?5000:650);$('minus').disabled=width>=(touring?76000:maxW-1);
  const metres=unit*Math.cos(lat(cy)*Math.PI/180)*111320/region.projection.mx;
  const m=[10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000,500000,1000000,2000000].filter(m=>m/metres<=W*.22&&m/metres<120).pop()||10;
@@ -487,6 +513,7 @@ function paint(fast=false){
  const c=canvas(map,W,H);
  c.globalAlpha=alphaLayer('land');c.fillStyle=inkSet.land;c.fillRect(0,0,W,H);
  const relief=terrain.draw(c,fast);
+ if(opening&&committed<0)return;
  c.lineJoin=c.lineCap='round';
  function layer(n,col,size,min,which=0){
   let k=0;
@@ -930,7 +957,7 @@ function complete(result){
   if(!changing)paint();
   else if(!redraw)paint(true);
   draw();
-  $('count').removeAttribute('aria-busy')
+  $('count').removeAttribute('aria-busy');firstScore=true;presentMap()
  }
  dispatch()
 }
@@ -1158,10 +1185,12 @@ function resize(){
 /*SHARE*/
 try{
  if(!window.DecompressionStream){$('notice').textContent='Для карты нужен браузер с поддержкой gzip. Обнови браузер.';throw Error('No gzip decoder')}
- startScorer();if(!listening.init())itinerary();resize();loadIndex();
+ startScorer();if(!listening.init())itinerary();resize();
+ if(region.firstPlaces)db.places=region.firstPlaces;
+ if(!region.firstPlaces)loadIndex();
  const observer=new ResizeObserver(resize);observer.observe($('mapSize'));observer.observe($('graph'));
- document.fonts.ready.then(()=>{if(!changing)paint()})
-}catch(e){$('notice').hidden=false;if(window.DecompressionStream)$('notice').textContent='Карта не открылась. Обнови страницу.';throw e}
+ document.fonts.ready.then(()=>{fontReady=true;if(!changing&&v)paint();presentMap()})
+}catch(e){revealMap();$('notice').hidden=false;if(window.DecompressionStream)$('notice').textContent='Карта не открылась. Обнови страницу.';throw e}
 
 ;(()=>{
  // The public player only reads palettes. A shared style stays in memory.
