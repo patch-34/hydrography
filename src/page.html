@@ -90,7 +90,8 @@ h1{font:normal clamp(38px,3.4vw,55px)/1.04 Atlas,Georgia,serif;margin:6px 0 17px
 #voices button{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) 30px 84px;gap:8px;text-align:left;border-bottom:1px solid #d8dccf;min-height:42px;padding:3px 0;font-size:16px}
 #voices button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #voices button i{background:var(--c);color:white;font:13px/25px ui-monospace,monospace;text-align:center;width:25px;border-radius:50%}
-#voices button[aria-pressed=true] span:before{content:'◆ ';font-size:12px;color:var(--c)}
+#voices .river .riverPin{display:none;width:17px;height:17px;vertical-align:-3px;margin-right:4px;color:var(--c);stroke-width:2}
+#voices .river[aria-pressed=true] .riverPin{display:inline-block}
 #voices button svg{color:var(--c);width:27px}
 #voices code{font:13px ui-monospace,monospace;text-align:right}
 #helpText{font-size:14px;margin:12px 0 0;line-height:1.45;color:var(--sub)}
@@ -472,7 +473,7 @@ header .brand b svg{width:37px;height:23px}
 <div class="flex" id="count"><span class="cap" id="summary"></span><button id="reset" hidden>Открепить</button><label class="limitBox">Лимит <select id="polyphony" aria-label="Лимит голосов"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
 <div id="voices"></div><div id="mixLegend" hidden><span><b>S</b> Соло</span><span><b>M</b> Заглушить</span><button type="button" id="clearMix" title="Снять соло и заглушение со всех рек">Сбросить S/M</button></div><p id="helpText"></p>
 </section></article>
-<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> · <a target="_blank" rel="noopener" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф Mapzen</a><button id="download">Данные участка ↓</button></span><span id="credits"><button id="authorLink" type="button" aria-haspopup="dialog" aria-controls="about">Алексей Воробьёв / patch34</button><span>Гидрография · 21</span></span></footer></main>
+<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> · <a target="_blank" rel="noopener" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф Mapzen</a><button id="download">Данные участка ↓</button></span><span id="credits"><button id="authorLink" type="button" aria-haspopup="dialog" aria-controls="about">Алексей Воробьёв / patch34</button><span>Гидрография · 22</span></span></footer></main>
 <div id="shareStatus" role="status" aria-live="polite" hidden></div>
 <dialog id="shareFallback" aria-labelledby="shareTitle"><div class="flex"><h2 id="shareTitle">Ссылка на участок</h2><button id="shareClose" aria-label="Закрыть">×</button></div>
 <p>Браузер не дал скопировать ссылку автоматически. Нажми ⌘C или Ctrl+C.</p><input id="shareURL" type="text" readonly aria-label="Ссылка на выбранный участок"></dialog>
@@ -511,7 +512,7 @@ header .brand b svg{width:37px;height:23px}
 <details><summary>Соло, заглушение и закрепление рек</summary>
 <p><kbd>S</kbd> оставляет только выбранные голоса. Можно включить соло у нескольких рек сразу. <kbd>M</kbd> заглушает отдельный голос. Повторное нажатие отменяет выбор, а «Сбросить S/M» возвращает все голоса.</p>
 <p>Если все реки с соло исчезнут из списка, снова зазвучат остальные голоса, кроме заглушённых. Стоит одной из выбранных рек вернуться, и соло включится снова. У одноимённых рек общие настройки.</p>
-<p>Нажми на русло или название, чтобы закрепить реку в списке, пока она видна на карте. Нажми ещё раз, чтобы открепить. Если все места заняты закреплёнными реками, новая заменит ту, которую ты закрепил первой.</p></details>
+<p>При смене масштаба одни реки могут уступить место другим. Нажми на русло или название, чтобы оставить реку в списке, пока она видна на карте. Рядом с названием появится булавка. Нажми ещё раз, чтобы открепить реку. Если все места заняты закреплёнными реками, новая заменит ту, которую ты закрепил первой.</p></details>
 <details><summary>Как поделиться тем, что сейчас звучит</summary>
 <p>Нажми «Поделиться» вверху карты. В буфер обмена скопируется ссылка на этот участок и момент звучания. Сохранятся масштаб, оформление, скорость, режимы, состав голосов, формы волн и настройки соло и заглушения.</p>
 <p>У того, кто откроет ссылку, музыка будет на паузе. Достаточно нажать пробел. Если пропорции экранов разные, вокруг карты могут появиться поля. Они исчезнут при первом движении карты или смене масштаба.</p></details>

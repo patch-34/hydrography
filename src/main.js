@@ -764,20 +764,22 @@ function syncWave(label,r){
  el.title='Форма волны · '+wave[value]+' · '+titleFor(r);
  label.querySelector('path').setAttribute('d',wavePaths[value])
 }
+const pinHint='Нажми на реку, чтобы она продолжала звучать при изменении масштаба, пока остаётся на карте.';
+const unpinHint='Нажми на русло или название ещё раз, чтобы открепить реку.';
 function names(){
  const root=$('voices');
  while(root.children.length>chosen.length)root.lastElementChild.remove();
  chosen.forEach((r,i)=>{
   const key=r.q.id+'-'+r.slot,old=root.children[i],cur=pins.includes(r.q.id),s=titleFor(r);
-  const tooltip=s+(r.detail?' · Тихий голос':'')+' · '+reachKm(r.p).toFixed(2)+' км';
+  const tooltip=s+(r.detail?' · Тихий голос':'')+' · '+reachKm(r.p).toFixed(2)+' км\n'+(cur?'Река закреплена. '+unpinHint:pinHint);
   if(old&&old.dataset.key===key){
    const label=old.firstElementChild;label.title=tooltip;label.setAttribute('aria-pressed',cur);syncWave(old.querySelector('.waveControl'),r);return
   }
   const b=document.createElement('button');
   b.style.setProperty('--c',colors[chosen[i].slot]);b.setAttribute('aria-pressed',cur);
 
-  b.innerHTML='<i>'+(i+1)+'</i><span></span><code></code>';
-  b.querySelector('span').textContent=s;
+  b.innerHTML='<i>'+(i+1)+'</i><span><svg class="riverPin" aria-hidden="true" viewBox="0 0 24 24"><g transform="rotate(40 12 12)"><path fill="currentColor" d="M7 3h10v2h-1l.7 7 2.3 2v1H5v-1l2.3-2L8 5H7Z"/><path d="M12 15v7"/></g></svg></span><code></code>';
+  b.querySelector('span').append(s);
   b.onclick=()=>toggle(r);
   b.className='river';
   b.title=tooltip;
@@ -792,7 +794,7 @@ function names(){
  $('play').disabled=!playing&&!chosen.length;seek.disabled=!playing&&!chosen.length;
  $('notice').hidden=!!chosen.length;
  $('notice').textContent='Здесь нет русел. Сдвинь карту к воде или отдали её.';
- $('helpText').textContent=touring?'Пробел — играть или поставить на паузу. Нажми на город для перехода. Потяни карту мышью для свободного движения.':(!flow?'Между пересечениями бывает тишина. ':'')+(pins.length?'◆ — закреплённый участок. Нажми ещё раз, чтобы снять закрепление.':'Нажми на реку, чтобы закрепить её в партитуре. Во время звучания можно двигать карту и менять масштаб.')
+ $('helpText').textContent=touring?'Пробел — играть или поставить на паузу. Нажми на город для перехода. Потяни карту мышью для свободного движения.':(!flow?'Между пересечениями бывает тишина. ':'')+(pins.length?'Булавка отмечает закреплённые реки. '+unpinHint:pinHint)
 }
 
 let ac,node,initAudio,send,seq=0,scrubbing=false,liveHz=null,liveGain=null;
