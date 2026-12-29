@@ -10,7 +10,7 @@ function bindTransportKeys(doc, toggle){
   const el=e.target?.closest?e.target:doc.activeElement;
   if(doc.querySelector('dialog[open]')||el?.isContentEditable||
     el?.closest('textarea,select,input:not(#seek),[role="textbox"],[contenteditable="true"],#results'))return;
-  if(keyboardFocus&&el?.closest('button,a[href],[role="button"]')&&!el.closest('#play,#edPlay'))return;
+  if(keyboardFocus&&el?.closest('button,a[href],[role="button"]')&&!el.closest('#play'))return;
   e.preventDefault();
   if(!e.repeat)toggle()
  })

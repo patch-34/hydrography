@@ -34,7 +34,7 @@ function launch(hash,width,height,localLimit=8,configure){
  w.eval(html.split('<script>').pop().split('</script>')[0]+`;
   window.qa=()=>({ready:activeSet&&activeSet===desired.signature&&rev===committed&&!running&&!pending&&!changing&&searchReady,
     playing,speed,cx,cy,width,W,H,frame:v,t,flow,lad,limit,repeat,pins,chosen:chosen.map(r=>[r.q.id,r.slot,r.detail,solos.has(riverKey(r)),mutes.has(riverKey(r))]),
-    voices,style:inkSet,locked:!!listening.frame,codec:listeningCodec(region,skin.fields,skin.defaults)});
+    waves:chosen.map(waveOf),voices,style:inkSet,locked:!!listening.frame,codec:listeningCodec(region,skin.fields,skin.defaults)});
   window.edit=()=>{inkSet.river='#3a79ba';inkSet.glowOpacity=46};`);
  async function ready(){
   for(let i=0;i<800;i++){if(w.qa().ready)return;await wait(20)}
@@ -47,7 +47,7 @@ function launch(hash,width,height,localLimit=8,configure){
  return {w,$,ready,copy,resize:(x,y)=>{width=x;height=y;observer()},tick:()=>audio.onaudioprocess({outputBuffer:{getChannelData:()=>new Float32Array(audio.size)}})}
 }
 function compare(a,b){
- for(const key of ['cx','cy','width','frame','flow','lad','speed','repeat','limit','pins','chosen','style']){
+ for(const key of ['cx','cy','width','frame','flow','lad','speed','repeat','limit','pins','chosen','waves','style']){
   assert.equal(JSON.stringify(a[key]),JSON.stringify(b[key]),key)
  }
  assert(Math.abs(a.t-b.t)<=.00051);assert(!b.playing&&b.locked);
@@ -67,14 +67,27 @@ if(require.main===module)(async()=>{
  $('voices').querySelectorAll('.solo')[0].click();$('voices').querySelectorAll('.solo')[3].click();
  $('voices').querySelectorAll('.mute')[1].click();$('repeat').click();
  $('seek').value='119.2';$('seek').oninput();sender.tick();
+ const aTerrain=b=>['Светлая','Отмывка','Физическая'].indexOf(b.getAttribute('aria-label'));
  const switcher=$('terrainMode'),before=w.qa();
- assert.equal(switcher.children[2].getAttribute('aria-pressed'),'true');
+ assert.equal(switcher.querySelector('[data-terrain=physical]').getAttribute('aria-pressed'),'true');
+ assert(!$('paletteBtn')&&!$('editorBox')&&!$('edDialog'));
  for(const index of [0,2,1]){
   switcher.children[index].click();const current=w.qa();
   assert.equal(switcher.children[index].getAttribute('aria-pressed'),'true');
+  assert.equal(aTerrain(switcher.children[index]),w.qa().codec.decode(await copy()).terrainMode);
   assert.equal(before.t,current.t);assert.equal(current.playing,true);
   assert.equal(before.voices,current.voices);assert.deepEqual(current.chosen,before.chosen)
  }
+ const changeWave=(i,value)=>{
+  const el=$('voices').querySelectorAll('.waveControl select')[i];
+  el.selectedIndex=value;el.dispatchEvent(new w.Event('change',{bubbles:true}))
+ };
+ const soloState=w.qa();
+ assert(soloState.waves.every(x=>x===0));
+ changeWave(0,2);changeWave(1,1);
+ assert.equal(w.qa().t,soloState.t);assert(w.qa().playing);
+ assert.deepEqual(w.qa().chosen,soloState.chosen);assert.equal(w.qa().voices,soloState.voices);
+ assert.equal(w.qa().waves[0],2);assert.equal(w.qa().waves[1],1);
  const original=await copy(),old=w.qa();
  assert.equal(old.codec.decode(original).speed,1);
  const buttons=[...$('speed').children];
@@ -90,7 +103,7 @@ if(require.main===module)(async()=>{
  assert(a.playing&&a.pins.length&&a.chosen.some(r=>r[3])&&a.chosen.some(r=>r[4]));
  assert(!a.codec.decode('#listen=xx')&&!a.codec.decode(first.slice(0,-5)));
  const body=JSON.parse(Buffer.from(first.slice(8),'base64url').toString());
- assert.equal(body[12],1);assert.equal(body[13],24);
+ assert.equal(body[0],4);assert.equal(body[12],1);assert.equal(body[13],24);
  for(const rate of [-1,0,'24',3,48,null]){
   const bad=body.slice();bad[13]=rate;
   assert.equal(a.codec.decode('#listen='+Buffer.from(JSON.stringify(bad)).toString('base64url')),null)

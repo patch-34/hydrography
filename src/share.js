@@ -4,13 +4,14 @@ function listeningCodec(atlas,fields,defaults){
  const keys=Object.keys(fields),prefix='#listen=';
  const integer=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi;
  const id=x=>integer(x,0,atlas.counts[0]-1);
- function encode({x,y,w,h,time,flow,lad,repeat,limit,pins,channels,style,terrainMode=2,speed=1}){
+ function encode({x,y,w,h,time,flow,lad,repeat,limit,pins,channels,style,terrainMode=2,speed=1,waves}){
   const changes=[];
   keys.forEach((key,i)=>{if(style[key]!==defaults[key])changes.push(i,style[key])});
   const flags=+flow+2*lad+4*repeat;
   const raw=[2,atlas.revision,x,y,w,h,Math.round(time*1000),flags,limit,pins,channels,changes,terrainMode];
   // Keep normal-speed links readable by older copies of the map.
-  if(speed!==1){raw[0]=3;raw.push(speed)}
+  if(waves){raw[0]=4;raw.push(speed,waves)}
+  else if(speed!==1){raw[0]=3;raw.push(speed)}
   return prefix+btoa(JSON.stringify(raw)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
  }
  function decode(hash){
@@ -19,9 +20,9 @@ function listeningCodec(atlas,fields,defaults){
    const body=hash.slice(prefix.length);
    if(!/^[A-Za-z0-9_-]+$/.test(body))return null;
    const data=JSON.parse(atob(body.replaceAll('-','+').replaceAll('_','/')));
-   if(!Array.isArray(data)||!integer(data[0],1,3)||data.length!==11+data[0])return null;
+   if(!Array.isArray(data)||!integer(data[0],1,4)||data.length!==11+data[0])return null;
    if(data[0]>=2&&!integer(data[12],0,2))return null;
-   if(data[0]===3&&!speeds.includes(data[13]))return null;
+   if(data[0]>=3&&!speeds.includes(data[13]))return null;
    const [version,rev,x,y,w,h,ms,flags,limit,pins,channels,changes]=data;
    const [l,t,r,b]=atlas.centerBounds;
    if(rev!==atlas.revision||![x,y,w,h].every(Number.isFinite)||
@@ -39,6 +40,9 @@ function listeningCodec(atlas,fields,defaults){
     ids.add(key);slots.add(slot)
    }
    if(!pins.every(n=>ids.has(n))||!Array.isArray(changes)||changes.length%2||changes.length>2*keys.length)return null;
+   // Pre-selector links encoded timbres implicitly through slot numbers.
+   const waves=version===4?data[14]:channels.map(([,slot])=>[0,1,0,1,2,0][slot%6]);
+   if(!Array.isArray(waves)||waves.length!==channels.length||!waves.every(n=>integer(n,0,2)))return null;
    const style={...defaults};
    for(let i=0;i<changes.length;i+=2){
     const k=changes[i],value=changes[i+1];
@@ -48,7 +52,7 @@ function listeningCodec(atlas,fields,defaults){
        !Number.isFinite(value)||value<(f.min||0)||value>f.max||Math.abs(value/f.step-Math.round(value/f.step))>.0001)return null;
     style[prop]=value
    }
-   return {speed:version===3?data[13]:1,terrainMode:version===1?0:data[12],x,y,w,h,time:ms/1000,flow:!!(flags&1),lad:!!(flags&2),repeat:!!(flags&4),limit,pins,channels,style}
+   return {waves,speed:version>=3?data[13]:1,terrainMode:version===1?0:data[12],x,y,w,h,time:ms/1000,flow:!!(flags&1),lad:!!(flags&2),repeat:!!(flags&4),limit,pins,channels,style}
   }catch{return null}
  }
  return {encode,decode,prefix}
@@ -64,10 +68,10 @@ const listening=(()=>{
  }
  function link(){
   const channels=chosen.map(r=>[r.q.id,r.slot,solos.has(riverKey(r))?1:mutes.has(riverKey(r))?2:0]);
-  const hash=codec.encode({x:cx,y:cy,w:v.w,h:v.h,time:t,flow,lad,repeat,speed,limit,pins,channels,terrainMode:terrain.mode,style:inkSet});
+  const hash=codec.encode({x:cx,y:cy,w:v.w,h:v.h,time:t,flow,lad,repeat,speed,limit,pins,channels,waves:chosen.map(waveOf),terrainMode:terrain.mode,style:inkSet});
   if(!codec.decode(hash))return null;
   // A file URL is local to the sender. Offline builds point to the hosted map.
-  const url=new URL(embedded?'https://raw-six-hydrography.patch-34.chatgpt.site/map.html':location.href);
+  const url=new URL(embedded||location.hostname==='rivers.patch34.com'?'https://rivers.patch34.com/':location.href);
   url.hash=hash;url.search='';
   return url.href
  }
@@ -112,7 +116,7 @@ const listening=(()=>{
   terrain.set(state.terrainMode);frame=restore=state;theme=state.style;themeHandler?.(theme);
   cx=state.x;cy=state.y;width=state.w;t=state.time;flow=state.flow;lad=state.lad;
   selectSpeed(state.speed);repeat=state.repeat;limit=state.limit;limitEl.value=String(limit);pins=state.pins.slice();
-  liveHz=liveGain=null;solos.clear();mutes.clear();mixMask=4095;
+  liveHz=liveGain=null;solos.clear();mutes.clear();timbres.clear();mixMask=4095;
   $('play').disabled=true;seek.disabled=true;ui();modes();caption();closeSearch();
   if(!initial){[W,H]=measure();rev++;finish()}
   return true
@@ -125,7 +129,8 @@ const listening=(()=>{
  }
  function after(){
   if(!restore)return;
-  const channels=restore.channels;restore=null;
+  const {channels,waves}=restore;restore=null;
+  channels.forEach(([id],i)=>{if(waves[i])timbres.set(id,waves[i])});
   let mismatch=channels.length!==chosen.length;
   for(const [id,slot,mode] of channels){
    const r=chosen.find(r=>r.q.id===id);

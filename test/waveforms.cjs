@@ -1,0 +1,75 @@
+// Waveform switching in the production audio engine and link codec.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const src=fs.readFileSync(path.join(__dirname,'../src/main.js'),'utf8');
+const share=fs.readFileSync(path.join(__dirname,'../src/share.js'),'utf8');
+const Hydro=Function('return class Hydro{'+src.split('class Hydro{')[1].split('const $=id')[0])();
+const makeCodec=Function('speeds',share.split('const listening=')[0]+';return listeningCodec')([.5,1,2,4,8,12,24]);
+const atlas={revision:13,counts:[100],centerBounds:[0,0,5000,5000],overview:[5000,5000]};
+const codec=makeCodec(atlas,{},{});
+const scene={x:2400,y:1700,w:2300,h:1550,time:28.25,flow:true,lad:true,repeat:true,limit:8,
+ pins:[1],channels:[[1,4,2],[2,3,1],[3,0,0]],style:{}};
+for(const speed of [1,24]){
+ const old=codec.decode(codec.encode({...scene,speed}));
+ assert.deepEqual(old.waves,[2,1,0]);
+ const link=codec.encode({...scene,waves:[1,0,2],speed});
+ const now=codec.decode(link);
+ assert.equal(now.speed,speed);assert.deepEqual(now.waves,[1,0,2]);
+ assert.equal(codec.encode(now),link);
+ for(const waves of [[0],[],[1,0,3],[0,-1,0],[0,0,'1'],[0,0,.5],[0,0,null]]){
+  assert.equal(codec.decode(codec.encode({...scene,waves,speed})),null)
+ }
+}
+const ids=Function('chosen',src.slice(src.indexOf('const timbres='),src.indexOf('function waveControl('))+
+ ';return {timbres,waveMessage}');
+const chosen=[{q:{id:7},slot:0},{q:{id:42},slot:1}];
+const user=ids(chosen);user.timbres.set(7,2);
+assert.equal(user.waveMessage()[0],2);
+chosen[0]={q:{id:8},slot:0};
+assert.equal(user.waveMessage()[0],0);
+chosen.push({q:{id:7},slot:11});
+assert.equal(user.waveMessage()[11],2);
+const tone={hz:new Float32Array(3001).fill(431),vol:new Float32Array(3001).fill(.32)};
+function run(h,n){
+ const x=new Float32Array(n);
+ for(let i=0;i<n;i+=128)h.block(x.subarray(i,i+128));
+ assert(x.every(Number.isFinite));return x
+}
+for(const sr of [44100,48000,96000]){
+ const h=new Hydro(sr),ref=new Hydro(sr);
+ const start={t:4,seq:5,play:true,repeat:true,speed:8,parts:[tone,tone],mixMask:1,waves:[0,0]};
+ for(const g of [h,ref]){g.set(start);run(g,sr/2)}
+ const levels=[];
+ for(const wave of [0,1,2,0]){
+  const {t,parts,seq,gate,speed}=h,phase=h.phase[0];
+  h.set({waves:[wave,2]});
+  assert(h.t===t&&h.parts===parts&&h.seq===seq&&h.speed===speed&&h.phase[0]===phase&&h.gate===gate&&h.play&&h.mixMask===1);
+  run(h,sr/2);
+  const x=run(h,sr);
+  levels.push(Math.sqrt(x.reduce((a,b)=>a+b*b,0)/sr));
+  assert.equal(h.waveMix[wave],1);
+  let crossings=0;
+  for(let j=1;j<x.length;j++)if(x[j-1]<0&&x[j]>=0)crossings++;
+  assert(Math.abs(crossings-431)<=1);
+ }
+ assert(levels[2]>.48*levels[0]&&levels[2]<.7*levels[0]);
+ assert(Math.abs(levels[1]/levels[0]-1)<.09);
+ run(ref,sr*6);
+ assert.equal(h.phase[0],ref.phase[0]);
+ assert.equal(h.t,ref.t);
+ const pcm=run(h,128),dry=run(ref,128);
+ for(let i=0;i<128;i++)assert(Math.abs(pcm[i]-dry[i])<1e-7);
+ h.set({...start,t:null,seq:6});
+ for(let i=0;i<48;i++){
+  const left=h.left;
+  h.set({waves:[i%3,1]});
+  assert.equal(h.left,left);
+  run(h,128);
+  const total=h.waveMix[0]+h.waveMix[1]+h.waveMix[2];
+  assert(Math.abs(total-1)<1e-10)
+ }
+ assert.equal(h.left,h.span-48*128);
+ h.set({seq:7,play:false});run(h,sr/2);
+ h.set({waves:[1]});assert(!run(h,2048).some(Boolean));
+ assert.equal(h.waveMix[1],1);
+ console.log('Waveform, cursor, mute, phase, morph and pause OK',sr,levels)
+}

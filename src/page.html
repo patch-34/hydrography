@@ -2,10 +2,12 @@
 <html lang="ru" ><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Гидрография · Свободная карта</title>
 <meta name="description" content="Выбери участок карты и послушай, как изгибы рек России превращаются в музыку. Звуковая карта Алексея Воробьёва.">
+<link rel="canonical" href="https://rivers.patch34.com/">
+<meta property="og:url" content="https://rivers.patch34.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Гидрография · Как звучат реки?">
 <meta property="og:description" content="Открой карту на компьютере, нажми пробел и перемещайся по руслам. У каждой реки свой голос.">
-<meta property="og:image" content="https://raw-six-hydrography.patch-34.chatgpt.site/hydrography.jpg">
+<meta property="og:image" content="https://rivers.patch34.com/hydrography.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Партитура рек Камчатки на физической карте">
 <meta name="twitter:card" content="summary_large_image">
@@ -198,120 +200,10 @@ header{display:flex;justify-content:space-between}
 #timeLine{background:linear-gradient(to right,var(--cursor) var(--pr,0%),var(--rule) var(--pr,0%))}
 #voices button:hover,#results button:hover,.zoom button:hover,#panel .seg button:not([aria-pressed=true]):hover{background:var(--hover)}
 #panel #play:hover{background:var(--rust)}
-#paletteBtn{gap:7px;background:#f4f6f8;color:#233746;border:1px solid #acb9c3;border-radius:3px;min-height:36px;padding:0 12px;width:auto}
-#paletteBtn[aria-expanded=true]{background:#233746;border-color:#233746;color:white}
-#editorBox,#edDialog{color-scheme:light;--rust:#11608b;--sub:#4f6170;--edge:#c5cfd6;--paper:#f6f8fa;--ink:#202e39;color:var(--ink);background:var(--paper);font:14px/1.3 Plex,Arial,sans-serif;box-shadow:0 10px 34px #13233021,0 1px 4px #12243515;border:1px solid #abb8c1;border-radius:6px}
-#editorBox{z-index:42;position:fixed;top:clamp(12px,9svh,90px);right:clamp(14px,3.2vw,80px);width:clamp(360px,30vw,435px);height:min(744px,89dvh);display:flex;flex-direction:column;overflow:hidden}
-#editorBox.leftDock{left:clamp(14px,3.2vw,80px);right:auto}
-#editorBox button,#edDialog button{color:inherit;white-space:nowrap}
-#editorBox svg{width:18px;height:18px}
-#editorBox button:hover:not(:disabled),#edDialog button:hover{background:#dfe7ee;color:#12344d}
-#editorBox button:disabled{opacity:.33}
-#edTop,#edHandle,#edTabs,.eBar,.eFiles,.edSection,.edRow,.eScale,.eValue{display:flex;align-items:center}
-#edTop{padding:7px 9px;gap:3px;background:#edf1f4}
-#edTop button{width:33px;height:33px;border-radius:3px}
-#edTop #edPlay{border-radius:50%;width:29px;height:29px;background:#223746;color:#fff}
-#edPlay svg{width:15px;fill:currentColor;stroke:none}
-#edClock{font:12px ui-monospace,monospace;min-width:43px;margin:0 4px}
-#edHandle{cursor:move;flex:1;font-size:18px;gap:8px;touch-action:none;user-select:none;font-weight:600;letter-spacing:-.02em}
-#edHandle svg{width:12px;color:#8898a3}
-#edTabs{background:#edf1f4;border-bottom:1px solid var(--edge);padding:0 7px;gap:1px}
-#edTabs button{height:39px;flex:1;position:relative;color:#52616c;padding:0 6px}
-#edTabs button[aria-pressed=true]{color:#125c87;font-weight:600}
-#edTabs button[aria-pressed=true]:after{content:'';position:absolute;bottom:-1px;height:3px;background:#2578a9;left:5px;right:5px}
-#edScroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#becbd5 transparent;padding:0 16px 16px}
-.edSection{margin:0 -2px;justify-content:space-between;border-bottom:1px solid #c6d0d8;padding:13px 2px 5px;text-transform:uppercase;letter-spacing:.09em;font:11px ui-monospace,monospace;color:#496579}
-.edSection button{font:12px Plex,Arial;letter-spacing:0;min-height:24px;text-transform:none;padding:0 3px}
-.edSection small{font:11px Plex,Arial;letter-spacing:0;text-transform:none}
-.edRow{min-height:42px;gap:8px;border-bottom:1px solid #dfe5ea}
-.edRow:last-child{border-bottom:0}
-.edRow>label{min-width:0;flex:1;font-size:14px;line-height:1.15}
-.edRow input{font:13px ui-monospace,monospace;color:#1c3040;border:1px solid transparent;border-radius:3px;background:transparent;padding:0;text-align:center}
-.edRow input:not([type=range]):focus,.edRow input:not([type=range]):hover{border-color:#afc3d2;background:#fff}
-.edRow .edPick{width:28px;height:28px;cursor:pointer;flex-shrink:0;border:0;border-radius:3px;overflow:hidden;box-shadow:inset 0 0 0 1px #35415140}
-.edPick::-webkit-color-swatch-wrapper{padding:0}
-.edPick::-webkit-color-swatch{border:1px solid #34475433;border-radius:3px}
-.edPick::-moz-color-swatch{border:1px solid #34475433;border-radius:3px}
-.edRow .edHex{width:69px;height:29px;text-transform:uppercase;color:#42586a}
-.edRow .edHex[aria-invalid=true]{border-color:#bd543e}
-.eScale{width:40%;gap:3px}
-.edRow.numeric .eScale{width:54%}
-.edRow .eScale input[type=range]{flex:1;width:0;min-width:25px;cursor:pointer;accent-color:#316b90;height:28px;margin:0;touch-action:pan-y}
-.eValue{gap:1px;font:11px ui-monospace,monospace;color:#526776}
-.edRow .eValue input{text-align:right;width:32px;appearance:textfield;height:29px}
-.edRow.numeric .eValue input{width:42px}
-.eValue input::-webkit-inner-spin-button,.eValue input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.edRow.changed>label{color:#086494;font-weight:600}
-.edNote{font-size:13px;color:#516576;margin:12px 0 0}
-#edFooter{border-top:1px solid #b8c4cf;background:#edf1f4;padding:5px 14px 9px}
-.eBar{gap:4px;margin-bottom:5px}
-.eBar button{height:33px;min-width:33px;border-radius:3px;padding:0 5px;font-size:13px}
-.eBar #edCompare{margin-left:6px;padding:0 9px;border:1px solid #c5cfd6}
-#editorBox #edCompare[aria-pressed=true]{background:#214c66;color:white}
-#edReset{margin-left:auto}
-.eFiles{gap:6px}
-.eFiles button{gap:6px;min-height:37px;border:1px solid #b9c5cd;border-radius:3px;padding:0 12px;background:#fff;flex:1;font-size:14px}
-#edFooter #edText{flex:none}
-#edFooter #edExport,#edDialog #edPaste{background:#213949;color:#fff;border-color:#213949}
-#edFooter #edExport:hover,#edDialog #edPaste:hover{background:#2e5871;color:#fff}
-#edInfo{font-size:12px;color:#526575;margin-top:7px;line-height:1.27}
-#edInfo.error,#edMessage.error{color:#922b22}
-#edDialog{padding:18px;width:min(94vw,510px);max-height:88dvh}
-#edDialog strong{font-size:19px}
-#edDialog textarea{width:100%;height:32dvh;min-height:80px;padding:10px;background:white;border:1px solid #acb9c3;color:#1c3040;font:13px/1.4 monospace;resize:vertical}
-#edDialog::backdrop{background:#16252f66}
-#edDialog p{margin:10px 0}
-#editorBox.comparing #edScroll{opacity:.56}
-@media(max-width:895px){
- #paletteBtn span{display:block}#paletteBtn{font-size:13px;padding:0 7px;gap:4px;height:34px;min-height:30px}nav{gap:9px}
- body.edOpen{padding-bottom:calc(47dvh + env(safe-area-inset-bottom))}
- #editorBox,#editorBox.leftDock{inset:auto 0 0!important;width:min(100%,520px);margin:auto;height:clamp(290px,47dvh,600px);border-radius:8px 8px 0 0;padding-bottom:env(safe-area-inset-bottom)}
- #editorBox.leftDock{inset:0 0 auto!important;border-radius:0 0 8px 8px;padding:env(safe-area-inset-top) 0 0}
- #edMove svg{transform:rotate(90deg)}
- #edTop{padding:3px 9px}#edHandle{cursor:default;font-size:16px}#edHandle svg{display:none}
- #edTabs button{height:34px}
- #edScroll{padding:0 11px 12px}
- #edFooter{padding:3px 10px 5px}
- .eBar{margin-bottom:3px}.eFiles button{min-height:34px;padding:0 10px}#edInfo{margin-top:4px;font-size:11px}
- .edRow{gap:6px;min-height:42px}
- .edRow .edHex{font-size:12px;width:62px}
- .edRow .edPick{width:26px;height:26px}
- .edRow>label{font-size:13px}
- #edDialog textarea{font-size:16px}
-}
-@media(max-width:380px){
- #paletteBtn span{display:none}nav{gap:10px}
- .eFiles button{font-size:13px;padding:0 7px}.eBar button{font-size:12px;padding:0 4px}
- .edRow{gap:4px}.edRow .edHex{font-size:11px;width:55px}.eScale{width:38%}.edSection{font-size:10px}
- #edTabs button{font-size:13px}
-}
-@media(max-height:525px){
- #editorBox,#editorBox.leftDock{width:min(380px,55vw);height:96dvh;inset:2dvh 1vw auto auto!important;margin:0}
- #editorBox.leftDock{inset:2dvh auto auto 1vw!important}
- #edInfo{display:none}#edTabs button{height:30px}#edTop{padding:0 7px}.edRow{min-height:36px}
-}
-#editorBox{container-type:inline-size}
-@container (max-width:382px){
- .edRow .eScale{width:37%}
- .edRow.numeric .eScale{width:51%}
- .edRow{gap:5px}
- .edRow>label{font-size:13px}
- .edRow .edHex{width:62px;font-size:12px}
-}
-@media(min-width:896px) and (min-height:526px){
- #editorBox{width:clamp(370px,calc(30vw + 16px),450px);right:max(calc((100vw - 1650px) / 2 + 48px),calc(3.2vw - 8px));top:min(86px,10vh);height:min(794px,calc(100dvh - min(86px,10vh) - 10px))}
-}
 @media(max-width:895px){
  .brand b,nav a{white-space:nowrap}
- #paletteBtn span{display:none}
- #paletteBtn:after{content:'Палитра'}
- #paletteBtn{font-size:13px}
- #editorBox,#editorBox.leftDock{height:max(274px,calc(54svh - 70px));max-height:55dvh}
- body.edOpen{padding-bottom:55dvh}
- #edScroll{padding-bottom:24px}
+ nav{gap:9px}
 }
-@media(max-width:374px){#paletteBtn:after{content:none}}
-@media(max-width:895px) and (max-height:525px){#editorBox,#editorBox.leftDock{max-height:96dvh;height:96dvh;width:min(380px,100vw)}}
 #count{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:11px 0 6px}
 #summary{flex:1;white-space:nowrap}
 #count #reset{font-size:13px;line-height:1.15}
@@ -333,8 +225,14 @@ header{display:flex;justify-content:space-between}
 }
 </style><style>
 #voices{container-type:inline-size}
-#voices .channel{display:grid;grid-template-columns:minmax(0,1fr) 32px 32px;align-items:center;column-gap:4px;border-bottom:1px solid var(--edge)}
-#voices .channel .river{border:0;grid-template-columns:24px minmax(0,1fr) 26px 80px;gap:7px;min-height:36px;padding-right:6px}
+#voices .channel{display:grid;grid-template-columns:minmax(0,1fr) 38px 32px 32px;align-items:center;column-gap:4px;border-bottom:1px solid var(--edge)}
+#voices .channel .river{border:0;grid-template-columns:24px minmax(0,1fr) 80px;gap:7px;min-height:36px;padding-right:6px}
+#voices .waveControl{position:relative;display:grid;place-items:center;box-sizing:border-box;height:29px;border:1px solid var(--rule);border-radius:3px;color:var(--ink)}
+#voices .waveControl svg{width:23px;margin-right:6px}
+#voices .waveControl::after{content:"";position:absolute;right:3px;top:calc(50% - 2px);border:3px solid transparent;border-top-color:currentColor}
+#voices .waveControl select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1;font:15px Plex,Arial,sans-serif}
+#voices .waveControl:hover{background:var(--hover);border-color:var(--sub)}
+#voices .waveControl:focus-within{outline:2px solid var(--rust);outline-offset:-2px}
 #voices .quiet .river{opacity:.54}
 #voices .quiet .river:is(:hover,:focus-visible){opacity:1}
 #voices .channel .mixKey{display:flex;align-items:center;justify-content:center;min-height:0;height:29px;padding:0;border:1px solid var(--rule);border-radius:3px;font:600 13px Plex,Arial,sans-serif;color:var(--sub);background:transparent}
@@ -352,15 +250,14 @@ header{display:flex;justify-content:space-between}
  #voices:has(.channel:nth-child(9)) .channel{padding-right:5px}
 }
 @media(max-width:895px),(pointer:coarse){
- #voices .channel{grid-template-columns:minmax(0,1fr) 40px 40px;min-height:48px}
- #voices .channel .mixKey{height:39px;font-size:15px}
+ #voices .channel{grid-template-columns:minmax(0,1fr) 42px 40px 40px;min-height:48px}
+ #voices .waveControl,#voices .channel .mixKey{height:39px;font-size:15px}
  #voices .channel .river{min-height:47px}
  #mixLegend{min-height:44px}
  #clearMix{min-height:44px}
 }
 @container (max-width:362px){
  #voices .channel .river{grid-template-columns:24px minmax(0,1fr) 72px;gap:5px;padding-right:2px}
- #voices .river svg{display:none}
  #voices .river code{font-size:13px}
 }
 @container (max-width:307px){
@@ -379,8 +276,6 @@ header .brand b svg{width:37px;height:23px}
  header .brand b svg{width:27px}
 }
 @media(max-width:460px){
- #paletteBtn:after{content:none}
- #paletteBtn{width:34px}
  header .brand>span{font-size:22px}
 }
 @media(max-width:358px){
@@ -488,16 +383,16 @@ header .brand b svg{width:37px;height:23px}
 </style></head>
 <body><main>
 <header><div class="brand"><b><svg viewBox="0 0 42 24"><path d="M0 6C16 6 21 -5 42 6M0 12C16 12 21 1 42 12M0 18C16 18 21 7 42 18"/></svg></b><span>Гидрография</span></div>
-<nav><button id="sail" hidden type="button" aria-pressed="false" title="Десять минут по Оке от Калуги до Нижнего Новгорода"><svg viewBox="0 0 24 24"><path d="M4 17c0-6 16-2 16-9 0-4-8-5-10-1"/><circle cx="4" cy="19" r="2"/><circle cx="8" cy="7" r="2"/></svg><span>По Оке</span></button><button type="button" id="share" aria-label="Поделиться участком" title="Скопировать ссылку на этот участок и момент звучания"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5l5-5M8.5 9.5l-3 3a4.25 4.25 0 0 0 6 6l3-3M15.5 14.5l3-3a4.25 4.25 0 0 0-6-6l-3 3"/></svg><span>Поделиться</span></button><button id="paletteBtn" aria-label="Оформление" aria-controls="editorBox" aria-expanded="true" title="Оформление"><svg viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Оформление</span></button>
+<nav><button id="sail" hidden type="button" aria-pressed="false" title="Десять минут по Оке от Калуги до Нижнего Новгорода"><svg viewBox="0 0 24 24"><path d="M4 17c0-6 16-2 16-9 0-4-8-5-10-1"/><circle cx="4" cy="19" r="2"/><circle cx="8" cy="7" r="2"/></svg><span>По Оке</span></button><button type="button" id="share" aria-label="Поделиться участком" title="Скопировать ссылку на этот участок и момент звучания"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5l5-5M8.5 9.5l-3 3a4.25 4.25 0 0 0 6 6l3-3M15.5 14.5l3-3a4.25 4.25 0 0 0-6-6l-3 3"/></svg><span>Поделиться</span></button>
 <button id="help" aria-label="Как слушать" aria-haspopup="dialog" aria-controls="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.8 2.4c-1.2.8-1.8 1-1.8 2.6m0 3v.2"/></svg><span>Как слушать</span></button><button type="button" id="projectLink" aria-haspopup="dialog" aria-controls="about">О проекте</button></nav></header>
 <article>
 <section id="map" aria-label="Карта рек России">
 <div id="mapSize" aria-hidden="true"></div><canvas id="base" tabindex="0" aria-label="Карта рек. Стрелки сдвигают карту, плюс и минус меняют масштаб."></canvas><canvas id="moving" aria-hidden="true"></canvas>
 <div class="tools"><div id="find"><label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" aria-label="Найти место или реку" placeholder="Город, река, метро" type="search" autocomplete="off"></label><div id="results" hidden></div></div>
 <div id="terrainMode" role="group" aria-label="Вид карты">
-<button type="button" title="Физическая карта" aria-label="Физическая"><svg viewBox="0 0 24 24"><path d="M2 19 10 5l8 14H2Zm12-7 3-5 6 12h-5M7 11l3 1 2-2"/></svg><span>Физическая</span></button>
-<button type="button" title="Серая отмывка рельефа" aria-label="Отмывка"><svg viewBox="0 0 24 24"><path d="M3 17C9 17 8 5 16 5q4 0 5 3M3 21c11 0 8-15 18-8m-9 8q4-9 9-3"/></svg><span>Отмывка</span></button>
-<button type="button" title="Светлая карта" aria-label="Светлая"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3ZM3 10h18M10 3v18"/></svg><span>Светлая</span></button>
+<button type="button" title="Физическая карта" data-terrain="physical" aria-label="Физическая"><svg viewBox="0 0 24 24"><path d="M2 19 10 5l8 14H2Zm12-7 3-5 6 12h-5M7 11l3 1 2-2"/></svg><span>Физическая</span></button>
+<button type="button" title="Серая отмывка рельефа" data-terrain="gray" aria-label="Отмывка"><svg viewBox="0 0 24 24"><path d="M3 17C9 17 8 5 16 5q4 0 5 3M3 21c11 0 8-15 18-8m-9 8q4-9 9-3"/></svg><span>Отмывка</span></button>
+<button type="button" title="Светлая карта" data-terrain="plain" aria-label="Светлая"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3ZM3 10h18M10 3v18"/></svg><span>Светлая</span></button>
 </div>
 <div class="zoom"><button id="plus" aria-label="Приблизить"><svg viewBox="0 0 24 24"><path d="M4 12H20M12 4v16"/></svg></button><button id="minus" aria-label="Отдалить"><svg viewBox="0 0 24 24"><path d="M4 12H20"/></svg></button></div></div>
 <div class="scale"><i id="bar"></i><span id="scale"></span></div><div id="coords"></div>
@@ -519,32 +414,6 @@ header .brand b svg{width:37px;height:23px}
 <div id="voices"></div><div id="mixLegend" hidden><span><b>S</b> Соло</span><span><b>M</b> Заглушить</span><button type="button" id="clearMix" title="Снять соло и заглушение со всех рек">Сбросить S/M</button></div><p id="helpText"></p>
 </section></article>
 <footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> · <a target="_blank" rel="noopener" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф Mapzen</a><button id="download">Данные участка ↓</button></span><span id="credits"><button id="authorLink" type="button" aria-haspopup="dialog" aria-controls="about">Алексей Воробьёв / patch34</button><span>Гидрография · 16</span></span></footer></main>
-<aside id="editorBox" aria-label="Редактор оформления">
-<div id="edTop">
-<div id="edHandle" title="Перетащи панель"><svg viewBox="0 0 12 18"><path d="M3 3h.1M9 3h.1M3 9h.1M9 9h.1M3 15h.1M9 15h.1" stroke-width="3"/></svg>Оформление</div>
-<button id="edPlay" aria-label="Играть" title="Воспроизведение"><svg viewBox="0 0 24 24"><path id="edIcon" d="M6 3L21 12 6 21Z"/></svg></button><span id="edClock">00:00</span>
-<button id="edMove" aria-label="Перенести на другой край" title="Перенести на другой край"><svg viewBox="0 0 24 24"><path d="M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></button>
-<button id="edClose" aria-label="Закрыть редактор" title="Закрыть"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
-</div>
-<div id="edTabs"></div>
-<div id="edScroll"></div>
-<div id="edFooter">
-<div class="eBar">
-<button id="edUndo" aria-label="Отменить изменение" title="Отменить"><svg viewBox="0 0 24 24"><path d="M3 10h11a6 6 0 0 1 0 12h-4M9 4l-6 6 6 6" transform="translate(0 -1)"/></svg></button>
-<button id="edRedo" aria-label="Вернуть изменение" title="Вернуть"><svg viewBox="0 0 24 24"><path d="M3 10h11a6 6 0 0 1 0 12h-4M9 4l-6 6 6 6" transform="translate(24 -1) scale(-1 1)"/></svg></button>
-<button id="edCompare" aria-pressed="false" title="Переключить между исходным и своим вариантом">Оригинал</button>
-<button id="edReset">Сбросить всё</button>
-</div>
-<div class="eFiles"><button id="edImport">Загрузить</button><button id="edText" title="Скопировать или вставить JSON">Код</button><button id="edExport"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Скачать JSON</button></div>
-<input hidden type="file" id="edFile" accept=".json,application/json,text/plain">
-<div role="status" id="edInfo">Настройки можно отправить файлом JSON.</div>
-</div>
-</aside>
-<dialog id="edDialog" aria-labelledby="edDialogTitle">
-<div class="flex"><strong id="edDialogTitle">Код оформления</strong><button id="edCancel" aria-label="Закрыть окно">×</button></div>
-<p>Скопируй код, чтобы прислать его в чат. Сюда же можно вставить сохранённый код и применить его.</p>
-<textarea id="edCode" aria-label="JSON оформления" spellcheck="false" maxlength="64000"></textarea><p id="edMessage" role="status"></p>
-<div class="eFiles"><button id="edCopy">Скопировать</button><button id="edPaste">Применить</button></div></dialog>
 <div id="shareStatus" role="status" aria-live="polite" hidden></div>
 <dialog id="shareFallback" aria-labelledby="shareTitle"><div class="flex"><h2 id="shareTitle">Ссылка на участок</h2><button id="shareClose" aria-label="Закрыть">×</button></div>
 <p>Браузер не дал скопировать ссылку автоматически. Нажми ⌘C или Ctrl+C.</p><input id="shareURL" type="text" readonly aria-label="Ссылка на выбранный участок"></dialog>
@@ -577,12 +446,15 @@ header .brand b svg{width:37px;height:23px}
 <p id="speedHelp">На скорости 1× один проход занимает пять минут. На скорости 24× он длится всего 12,5 секунды. Чем быстрее движутся точки, тем легче уловить мелодию. Высота звука в каждой точке остаётся прежней.</p>
 <p>Под словом «Скорость» указана длительность прохода. Счётчик и кнопка перемотки на десять секунд работают по времени пятиминутной партитуры. По графику можно перемещаться мышью.</p>
 <p>Пробел запускает музыку и ставит её на паузу. По умолчанию музыка повторяется. Кнопка справа от счётчика отключает повтор.</p></details>
+<details><summary>Как изменить тембр реки</summary>
+<p>Нажми на значок волны рядом с частотой. У новых рек по умолчанию звучит синус. Треугольник добавляет мягкие обертоны, а пила звучит ярче. Попробуй включить <kbd>S</kbd> у одной реки и менять форму на ходу.</p>
+<p>Выбор сохраняется за рекой, пока открыта карта. В ссылку попадут формы волн всех рек в кадре. «Сбросить S/M» меняет только соло и заглушение.</p></details>
 <details><summary>Соло, заглушение и закрепление рек</summary>
 <p><kbd>S</kbd> оставляет только выбранные голоса. Можно включить соло у нескольких рек сразу. <kbd>M</kbd> заглушает отдельный голос. Повторное нажатие отменяет выбор, а «Сбросить S/M» возвращает все голоса.</p>
 <p>Если все реки с соло исчезнут из списка, снова зазвучат остальные голоса, кроме заглушённых. Стоит одной из выбранных рек вернуться, и соло включится снова. У одноимённых рек общие настройки.</p>
 <p>Нажми на русло или название, чтобы закрепить реку в списке, пока она видна на карте. Нажми ещё раз, чтобы открепить. Если все места заняты закреплёнными реками, новая заменит ту, которую ты закрепил первой.</p></details>
 <details><summary>Как поделиться тем, что сейчас звучит</summary>
-<p>Нажми «Поделиться» вверху карты. В буфер обмена скопируется ссылка на этот участок и момент звучания. Сохранятся масштаб, оформление, скорость, режимы, состав голосов и настройки соло и заглушения.</p>
+<p>Нажми «Поделиться» вверху карты. В буфер обмена скопируется ссылка на этот участок и момент звучания. Сохранятся масштаб, оформление, скорость, режимы, состав голосов, формы волн и настройки соло и заглушения.</p>
 <p>У того, кто откроет ссылку, музыка будет на паузе. Достаточно нажать пробел. Если пропорции экранов разные, вокруг карты могут появиться поля. Они исчезнут при первом движении карты или смене масштаба.</p></details>
 </div>
 <div role="tabpanel" id="projectPage" aria-labelledby="projectTab" tabindex="0" hidden>
@@ -596,7 +468,7 @@ header .brand b svg{width:37px;height:23px}
 <p>Для остальных голосов программа ищет небольшие реки в разных частях карты. Они звучат чуть тише. При сильном отдалении часть мелких русел исчезает из данных карты.</p></details>
 <details><summary>Откуда берутся звук и рельеф</summary>
 <p>Звук синтезируется в браузере. У голосов три формы волны — синус, треугольник и пила. Записей воды в проекте нет.</p>
-<p>На физической карте низины зелёные, холмы охристые, горы коричневые. «Отмывка» показывает свет и тень на склонах, «Светлая» убирает рельеф. Его интенсивность можно изменить в разделе «Оформление» на вкладке «Карта». Высота над уровнем моря на звучание не влияет.</p></details>
+<p>На физической карте низины зелёные, холмы охристые, горы коричневые. «Отмывка» показывает свет и тень на склонах, «Светлая» убирает рельеф. Высота над уровнем моря на звучание не влияет.</p></details>
 <details><summary>Данные карты и исходный код</summary>
 <p>Карта собрана по <a href="https://download.openstreetmap.fr/extracts/russia/" target="_blank" rel="noopener">выгрузкам OSM France</a> за декабрь 2026 года. Геометрия русел упрощена. Полнота данных зависит от разметки OpenStreetMap. <!--BACKEND--></p>
 <p>Кнопка «Данные участка» сохраняет объекты в границах окна с текущей детализацией. © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Участники OpenStreetMap</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>.</p>
