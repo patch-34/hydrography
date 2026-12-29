@@ -382,6 +382,59 @@ header .brand b svg{width:37px;height:23px}
  #about #close{width:2rem}
  #about [role=tabpanel]{padding-block:1.4rem}
 }
+/* Keep the map's measuring box stable when the number of rivers changes. */
+@media(min-width:896px){
+ main{
+  height:100vh;height:100dvh;min-height:360px;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  --space:clamp(5px,calc(2.5vh - 11.25px),16px);
+  padding-bottom:var(--space)
+ }
+ header{height:clamp(48px,calc(6vh + 9px),74px)}
+ article{margin-top:calc(1.5 * var(--space));grid-template-rows:minmax(0,1fr);min-height:0}
+ footer{margin-top:var(--space);padding-top:var(--space)}
+ #map{min-height:0;max-height:none;height:100%}
+ #panel{display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:thin}
+ #panel>*{flex:none}
+ #panel #voices{min-height:42px;max-height:none;flex:0 1 auto;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+ #panel #graph{height:clamp(58px,calc(45vh - 295px),192px);margin-top:clamp(8px,1.4vh,15px)}
+ #panel h1{height:auto;margin:0 0 var(--space)}
+ .timebar{margin:clamp(10px,1.5vh,15px) 0 min(var(--space),12px)}
+ #seek{height:calc(100% + 10px);bottom:-10px}
+ #play{width:clamp(42px,calc(6vh + 3px),56px);height:auto;aspect-ratio:1}
+ .speedRow{margin-bottom:min(var(--space),12px)}
+ #count{padding:min(var(--space),10px) 0 min(.6 * var(--space),6px)}
+}
+@media(min-width:896px) and (max-height:1079.98px){
+ #helpText{display:none}
+ #panel{--row:clamp(28px,calc(3.5vh + 5px),37px)}
+ #voices .channel .river{min-height:calc(var(--row) - 1px);padding-block:0}
+ #voices .waveControl,#voices .channel .mixKey{height:min(calc(var(--row) - 4px),29px)}
+ #voices button i{width:min(calc(var(--row) - 7px),24px);line-height:min(calc(var(--row) - 7px),24px)}
+ #mixLegend,#clearMix{min-height:min(var(--row),32px)}
+}
+@media(min-width:896px) and (max-height:859.98px){
+ #panel{position:relative}
+ #panel #graph{height:clamp(58px,calc(35vh - 144px),158px)}
+ #panel .topline{position:absolute;right:0;top:0;height:36px;margin:0}
+ #region{display:none}
+ #panel #areaTitle{font-size:30px;margin-right:102px}
+ .seg button{padding-block:6px}
+ #speed button{min-height:30px}
+ #polyphony{padding-block:1px}
+ #authorLink{min-height:22px}
+ #panel:has(#switchLeg:not([hidden])) #areaTitle{margin-right:192px;font-size:23px;line-height:36px}
+}
+@media(min-width:896px) and (max-height:649px){
+ #panel #graph{margin-top:6px;height:58px}
+ .timebar{margin-bottom:3px}
+ .speedRow{margin-bottom:2px}
+ #mixLegend,#clearMix{min-height:22px}
+ #count{padding-block:2px}
+}
+@media(min-width:896px) and (max-height:430px){
+ #panel #voices{flex:none;overflow:visible}
+}
 #openingNote{position:fixed;top:45%;left:0;width:100%;text-align:center;color:var(--sub);font:16px Plex,Arial,sans-serif;pointer-events:none}
 #openingNote[hidden]{display:none}
 .opening main{visibility:hidden;opacity:0}
@@ -419,7 +472,7 @@ header .brand b svg{width:37px;height:23px}
 <div class="flex" id="count"><span class="cap" id="summary"></span><button id="reset" hidden>Открепить</button><label class="limitBox">Лимит <select id="polyphony" aria-label="Лимит голосов"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
 <div id="voices"></div><div id="mixLegend" hidden><span><b>S</b> Соло</span><span><b>M</b> Заглушить</span><button type="button" id="clearMix" title="Снять соло и заглушение со всех рек">Сбросить S/M</button></div><p id="helpText"></p>
 </section></article>
-<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> · <a target="_blank" rel="noopener" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф Mapzen</a><button id="download">Данные участка ↓</button></span><span id="credits"><button id="authorLink" type="button" aria-haspopup="dialog" aria-controls="about">Алексей Воробьёв / patch34</button><span>Гидрография · 20</span></span></footer></main>
+<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> · <a target="_blank" rel="noopener" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф Mapzen</a><button id="download">Данные участка ↓</button></span><span id="credits"><button id="authorLink" type="button" aria-haspopup="dialog" aria-controls="about">Алексей Воробьёв / patch34</button><span>Гидрография · 21</span></span></footer></main>
 <div id="shareStatus" role="status" aria-live="polite" hidden></div>
 <dialog id="shareFallback" aria-labelledby="shareTitle"><div class="flex"><h2 id="shareTitle">Ссылка на участок</h2><button id="shareClose" aria-label="Закрыть">×</button></div>
 <p>Браузер не дал скопировать ссылку автоматически. Нажми ⌘C или Ctrl+C.</p><input id="shareURL" type="text" readonly aria-label="Ссылка на выбранный участок"></dialog>
