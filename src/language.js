@@ -57,7 +57,7 @@ const labelsEN={
  "Рельеф Mapzen": "Mapzen Terrain",
  "Данные участка ↓": "Download data ↓",
  "Алексей Воробьёв / patch34": "Alexey Vorobyev / patch34",
- "Гидрография · 24": "Hydrography · 24",
+ "Гидрография · 25": "Hydrography · 25",
  "Ссылка на участок": "Link to this view",
  "Закрыть": "Close",
  "Браузер не дал скопировать ссылку автоматически. Нажми ⌘C или Ctrl+C.": "Your browser couldn’t copy the link automatically. Press ⌘C or Ctrl+C.",
@@ -180,7 +180,7 @@ const guideEN={
  "attribution": "<a href=\"https://github.com/tilezen/joerd/blob/master/docs/attribution.md\" target=\"_blank\" rel=\"noopener\">Terrain sources</a> include USGS (SRTM, GMTED2010), NOAA (ETOPO1), EU-DEM (Copernicus, funded by the EU), © Kartverket and ArcticDEM (DigitalGlobe, Inc., NSF 1043681, 1559691, 1542736).",
  "code": "<a href=\"https://github.com/patch-34/hydrography\" target=\"_blank\" rel=\"noopener\">Hydrography code and data on GitHub</a>",
  "name": "Alexey Vorobyev",
- "bio": "I’m a sound engineer and composer based in Tbilisi. I work in radio, edit podcasts, build musical instruments and write scripts for REAPER.",
+ "bio": "I’m a sound designer and composer based in Tbilisi. I edit podcasts, build musical instruments and write scripts for REAPER.",
  "channels": "On one Telegram channel I write about what I hear around me and how we listen. On the other I share how I make plugins and scripts, along with experiments in sound."
 };
 // Only fixed UI strings and the bundled guide are translated here.
