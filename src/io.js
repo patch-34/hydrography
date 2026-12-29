@@ -25,7 +25,7 @@ const store=tileStore(region,resource);
 let activeSet=null,desired=null,requestId=0,warmTimer,loadTimer,retryTimer,searchReady=false,searching=false;
 const tileNote=$('tileNote'),tileText=$('tileText'),again=$('retry');
 function message(label='',retry=false){
- tileText.textContent=label;again.hidden=!retry;tileNote.hidden=!label
+ tileText.textContent=tr(label);tileText.dataset.label=label;again.hidden=!retry;tileNote.hidden=!label
 }
 function warmLater(){
  if(touring&&warmTimer)return;
@@ -122,6 +122,7 @@ async function loadIndex(){
  try{
   [db.places,db.rivers]=await resource('search',ctrl.signal);
   indexPlaces();searchReady=true;
+  if(english)prepareLatin();
   if(W&&H){placeTitle();paint(changing)}
  }catch{}finally{
   searching=false;clearTimeout(timer);
@@ -130,7 +131,6 @@ async function loadIndex(){
 }
 async function downloadData(){
  const button=$('download');button.disabled=true;
- const label='Данные участка ↓';
  try{
   if(!searchReady)await loadIndex();
   if(!searchReady||!activeSet||activeSet!==desired?.signature)throw Error('Map busy');
@@ -145,6 +145,6 @@ async function downloadData(){
   blobs.push(']}');
   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(blobs,{type:'application/json'}));
   link.download='Hydrography_View_OSM.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),6000);
-  button.textContent=label
- }catch{button.textContent='Скачать данные ещё раз'}finally{button.disabled=false}
+  button.textContent=tr('Данные участка ↓')
+ }catch{button.textContent=tr('Скачать данные ещё раз')}finally{button.disabled=false}
 }

@@ -21,9 +21,11 @@ for(const speed of [1,24]){
  }
 }
 const ids=Function('chosen',src.slice(src.indexOf('const timbres='),src.indexOf('function waveControl('))+
- ';return {timbres,waveMessage}');
+ ';return {timbres,waveMessage,preferences,assignWaves}');
 const chosen=[{q:{id:7},slot:0},{q:{id:42},slot:1}];
 const user=ids(chosen);
+ user.preferences.set(42,{pick:.5,priority:.2});
+ user.assignWaves(chosen,[{hz:[800]},{hz:[500]}],false);
  assert.equal(user.waveMessage()[1],1);
  user.timbres.set(42,0);assert.equal(user.waveMessage()[1],0);
  user.timbres.set(7,2);
@@ -107,7 +109,7 @@ for(const sr of [44100,48000,96000]){
   assert(rms(square)>.009&&rms(square)<.02);
   h.set({waves:[4]});run(h,sr/2);
   const noise=run(h,sr);
-  assert(rms(noise)>.007&&rms(noise)<.011);
+  assert(rms(noise)>.0055&&rms(noise)<.0075);
   const change=rms(noise.slice(1).map((x,i)=>x-noise[i]))/rms(noise);
   assert(change>previous*1.2);previous=change;
   assert(Math.abs(change-Math.sqrt(2*(1-Math.exp(-2*Math.PI*hz/sr))))<.05);
@@ -115,3 +117,27 @@ for(const sr of [44100,48000,96000]){
   console.log('PASS square and noise',sr,hz,rms(square).toFixed(4),rms(noise).toFixed(4))
  }
 }
+
+// Test the whole pitch trajectory, not just the opening note.
+const rivers=Array.from({length:6},(_,slot)=>({q:{id:slot},slot}));
+const choice=ids(rivers), pitches=[[864,360,250],[100,1010,200],[500],[160,227],[160,185],[200,290]];
+const parts=pitches.map(hz=>({hz}));
+rivers.forEach((r,i)=>choice.preferences.set(i,{pick:.95,priority:i/7}));
+choice.assignWaves(rivers,parts,true);
+assert.deepEqual(Array.from(choice.waveMessage().slice(0,6)),[0,0,3,4,3,3]);
+choice.timbres.set(0,4);
+choice.assignWaves(rivers,parts,true);
+assert.deepEqual(Array.from(choice.waveMessage().slice(0,6)),[4,0,3,3,3,3]);
+choice.timbres.clear();
+choice.assignWaves(rivers,parts,false);
+assert(!choice.waveMessage().includes(4));
+for(let i=0;i<500;i++){
+ const picker=ids(rivers);
+ picker.assignWaves(rivers,parts);
+ const w=picker.waveMessage();
+ assert(w.filter(k=>k===4).length<=1);
+ assert(w[0]!==3&&w[1]!==3&&w[5]!==4);
+ picker.assignWaves(rivers,parts);
+ assert.deepEqual(picker.waveMessage(),w);
+}
+console.log('PASS random voices, register limits, overrides and stable redraws')

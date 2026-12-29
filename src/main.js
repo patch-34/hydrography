@@ -314,7 +314,7 @@ class Hydro{
    // A river's pitch controls the cutoff of a one-pole low-pass, as in Raw Six.
    // Match filtered noise power across sample rates and keep it behind the tones.
    const alpha=this.noiseAlpha[hz]=1-Math.exp(-2*Math.PI*Math.max(1,hz)/sr);
-   this.noiseGain[hz]=.31*Math.sqrt((2-alpha)/alpha);
+   this.noiseGain[hz]=.31*10**(-3/20)*Math.sqrt((2-alpha)/alpha);
    this.triTrim[hz]=4.8*10**(-Math.max(.15,Math.min(1.45,.65+.6*oct))/20)
   }
   this.edge=1
@@ -483,6 +483,7 @@ class Hydro{
 }
 
 const $=id=>document.getElementById(id),on=(id,f)=>$(id).onclick=f;
+/*LANG*/
 /*IO*/
 let db={layers:region.counts.map(()=>[]),places:[],rivers:[]},chosen=[],pins=[],parts=[],voices=[],flow=true,lad=true,repeat=true,playing=false,t=0;
 let [cx,cy,width]=region.home;
@@ -521,13 +522,16 @@ function view(){
  follow(v);
  if(opening&&!firstScore)paint();
  $('plus').disabled=width<=(touring?5000:650);$('minus').disabled=width>=(touring?76000:maxW-1);
+ scaleLabel();
+}
+function scaleLabel(){
  const metres=unit*Math.cos(lat(cy)*Math.PI/180)*111320/region.projection.mx;
  const m=[10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000,500000,1000000,2000000].filter(m=>m/metres<=W*.22&&m/metres<120).pop()||10;
- $('bar').style.width=m/metres+'px';$('scale').textContent=m<1000?m+' м':m/1000+' км';
+ $('bar').style.width=m/metres+'px';$('scale').textContent=m<1000?m+tr(' м'):m/1000+tr(' км');
  const longitude=lon(cx);
  $('coords').textContent=lat(cy).toFixed(4)+'° N  '+(longitude>180?(360-longitude).toFixed(4)+'° W':longitude.toFixed(4)+'° E')
 }
-const titleFor=r=>r.q.name||({'1':'Безымянный ручей','2':'Канал','3':'Безымянная река'}[r.q.type]);
+const titleFor=r=>placeName(r.q.name,true)||({'1':tr('Безымянный ручей'),'2':tr('Канал'),'3':tr('Безымянная река')}[r.q.type]);
 function path(c,p){
  c.moveTo(px(p[0][0]),py(p[0][1]));
  for(let j=1;j<p.length;j++)c.lineTo(px(p[j][0]),py(p[j][1]))
@@ -640,7 +644,7 @@ function paint(fast=false){
   if(k>=limit)break;
   if(x<v.l||x>v.r||y<v.t||y>v.b||k===3&&unit>13)continue;
   if(k===3&&unit>8)continue;
-  if(k===3)s='м. '+s;
+  s=placeName(s);if(k===3)s=tr('м. ')+s;
   const labelKey=k===0?'city':k===3?'station':'district';c.globalAlpha=Math.min(1,alphaLayer(labelKey)*(1+relief*(k===0?.86:.49)))*(W<450&&labelKey==='district'?.86:1);
   let large=!k&&pop>150000;
   label(s,px(x)+7,py(y),(!k&&pop>1000000?cityFont:large?'bold 14px Plex,Arial':k<=1?'14px Plex,Arial':'12px Plex,Arial'),inkSet[labelKey],k!==2&&k!==6)
@@ -681,7 +685,7 @@ function draw(){
   const slot=chosen[i].slot,actual=playing&&!scrubbing&&liveHz&&liveGain;
   const rawX=px(u(p.X)),rawY=py(u(p.Y)),x=clamp(rawX,inkSet.radius+1,W-inkSet.radius-1),y=clamp(rawY,inkSet.radius+1,H-inkSet.radius-1);
   const level=u(p.A),hz=actual?liveHz[slot]:u(voices[i].hz);
-  const str=(actual?liveGain[slot]<.0003:level<.01)?'—':hz.toFixed(1).replace('.',',')+' Гц';
+  const str=(actual?liveGain[slot]<.0003:level<.01)?'—':decimal(hz.toFixed(1))+tr(' Гц');
   if(tags[i]&&tags[i].textContent!==str)tags[i].textContent=str;
   if(actual?liveGain[slot]<.0003:level<.01)return;
   const opacity=(mixMask&(1<<slot))||hover===i?1:.22;
@@ -735,7 +739,7 @@ function mixButton(r,solo){
  const el=document.createElement('button');
  el.type='button';el.className='mixKey '+(solo?'solo':'mute');
  el.textContent=solo?'S':'M';
- el.title=(solo?'Соло':'Заглушить')+' · '+titleFor(r);
+ el.title=(solo?tr('Соло'):tr('Заглушить'))+' · '+titleFor(r);
  el.setAttribute('aria-label',el.title);
  el.onclick=()=>flipChannel(r,solo);
  return el
@@ -754,9 +758,38 @@ function reachKm(points){
 // Keep the user's choice on the atlas feature, even if its oscillator is reused.
 const timbres=new Map();
 const wavePaths=['M1 10C5 -1 10 -1 15 10S25 21 29 10','M1 10L8 2L22 18L29 10','M1 17L14 3V17L28 3V17','M1 10V3H15V17H29V10','M1 11L3 6L5 14L7 2L9 16L11 9L13 12L15 4L17 18L19 7L21 13L23 3L25 16L27 8L29 11'];
-// Restore the original six-slot arrangement. An explicit sine is an override too.
-const defaultWaves=[0,1,0,1,2,0];
-function waveOf(r){return timbres.get(r.q.id)??defaultWaves[r.slot%defaultWaves.length]}
+// Each page gets a fresh set of preferences. Keep them while navigating,
+// and let explicit controls and shared links override all automatic choices.
+const preferences=new Map();
+let noiseEnabled=Math.random()<.35;
+function assignWaves(rows,tracks,allowNoise=noiseEnabled){
+ const candidates=[];
+ let hasNoise=false;
+ rows.forEach((r,i)=>{
+  const id=r.q.id,manual=timbres.get(id);
+  if(manual!==undefined){if(manual===4)hasNoise=true;return}
+  if(!preferences.has(id))preferences.set(id,{pick:Math.random(),priority:Math.random()});
+  const pref=preferences.get(id),curve=tracks[i].hz;
+  let max=0,total=0;
+  for(const hz of curve){max=Math.max(max,hz);total+=hz}
+  // The current scale tops out near 864 Hz. Keep bright squares away
+  // from sustained upper voices even when they never reach the 1 kHz cap.
+  const squareOK=curve[0]<=720&&max<=1000&&total/curve.length<=600;
+  const u=pref.pick;
+  r.autoWave=u<.36?0:u<.67?1:u<.83?2:squareOK?3:(pref.priority<.5?0:1);
+  if(max<=270)candidates.push(r)
+ });
+ if(allowNoise&&!hasNoise&&rows.length>1&&candidates.length){
+  candidates.sort((a,b)=>preferences.get(a.q.id).priority-preferences.get(b.q.id).priority);
+  candidates[0].autoWave=4
+ }
+ // A small ensemble should have more than one colour, unless set by hand.
+ if(rows.length>=3&&rows.every(r=>!timbres.has(r.q.id)&&r.autoWave===rows[0].autoWave)){
+  const r=rows[rows.length-1];
+  r.autoWave=r.autoWave===1?0:1
+ }
+}
+function waveOf(r){return timbres.get(r.q.id)??r.autoWave??0}
 function waveMessage(){
  const waves=new Int8Array(12).fill(-1);
  for(const r of chosen)waves[r.slot]=waveOf(r);
@@ -768,15 +801,18 @@ function waveControl(r){
  label.innerHTML='<svg viewBox="0 0 30 20" aria-hidden="true"><path/></svg><select></select>';
  const select=label.querySelector('select');
  // Preserve Saw's ID (2) in existing links while matching the Raw Six menu order.
- for(const i of [0,1,3,2,4])select.add(new Option(wave[i],String(i)));
+ for(const i of [0,1,3,2,4])select.add(new Option(tr(wave[i]),String(i)));
  let pointer=false;
  select.onpointerdown=()=>{pointer=true};
  select.onkeydown=select.onblur=()=>{pointer=false};
  select.onchange=()=>{
   const value=Number(select.value);
   if(select.selectedIndex<0||!Number.isInteger(value)||value<0||value>=wave.length)return;
+  // If the listener takes over noise, do not move it to another river.
+  if(value===4||waveOf(chosen.find(row=>row.q.id===r.q.id)||r)===4)noiseEnabled=false;
   timbres.set(r.q.id,value);
-  syncWave(label,r);
+  if(value===4)assignWaves(chosen,voices);
+  chosen.forEach((row,i)=>syncWave($('voices').children[i].querySelector('.waveControl'),row));
   if(send)send({waves:waveMessage()});
   if(pointer)select.blur()
  };
@@ -786,18 +822,18 @@ function waveControl(r){
 function syncWave(label,r){
  const value=waveOf(r),el=label.querySelector('select');
  el.value=String(value);
- el.setAttribute('aria-label','Форма волны · '+titleFor(r));
- el.title='Форма волны · '+wave[value]+' · '+titleFor(r);
+ el.setAttribute('aria-label',tr('Форма волны · ')+titleFor(r));
+ el.title=tr('Форма волны · ')+tr(wave[value])+' · '+titleFor(r);
  label.querySelector('path').setAttribute('d',wavePaths[value])
 }
-const pinHint='Нажми на реку, чтобы она продолжала звучать при изменении масштаба, пока остаётся на карте.';
-const unpinHint='Нажми на русло или название ещё раз, чтобы открепить реку.';
+const pinHint=()=>tr('Нажми на реку, чтобы она продолжала звучать при изменении масштаба, пока остаётся на карте.');
+const unpinHint=()=>tr('Нажми на русло или название ещё раз, чтобы открепить реку.');
 function names(){
  const root=$('voices');
  while(root.children.length>chosen.length)root.lastElementChild.remove();
  chosen.forEach((r,i)=>{
   const key=r.q.id+'-'+r.slot,old=root.children[i],cur=pins.includes(r.q.id),s=titleFor(r);
-  const tooltip=s+(r.detail?' · Тихий голос':'')+' · '+reachKm(r.p).toFixed(2)+' км\n'+(cur?'Река закреплена. '+unpinHint:pinHint);
+  const tooltip=s+(r.detail?tr(' · Тихий голос'):'')+' · '+reachKm(r.p).toFixed(2)+tr(' км')+'\n'+(cur?tr('Река закреплена. ')+unpinHint():pinHint());
   if(old&&old.dataset.key===key){
    const label=old.firstElementChild;label.title=tooltip;label.setAttribute('aria-pressed',cur);syncWave(old.querySelector('.waveControl'),r);return
   }
@@ -815,12 +851,12 @@ function names(){
   row.onpointerleave=()=>{hover=-1;graph();draw()};if(old)old.replaceWith(row);else root.append(row)
  });
  syncMix();
- $('summary').textContent='Голоса · '+chosen.length;
+ $('summary').textContent=tr('Голоса · ')+chosen.length;
  $('reset').hidden=!pins.length;
  $('play').disabled=!playing&&!chosen.length;seek.disabled=!playing&&!chosen.length;
  $('notice').hidden=!!chosen.length;
- $('notice').textContent='Здесь нет русел. Сдвинь карту к воде или отдали её.';
- $('helpText').textContent=touring?'Пробел — играть или поставить на паузу. Нажми на город для перехода. Потяни карту мышью для свободного движения.':(!flow?'Между пересечениями бывает тишина. ':'')+(pins.length?'Булавка отмечает закреплённые реки. '+unpinHint:pinHint)
+ $('notice').textContent=tr('Здесь нет русел. Сдвинь карту к воде или отдали её.');
+ $('helpText').textContent=touring?tr('Пробел — играть или поставить на паузу. Нажми на город для перехода. Потяни карту мышью для свободного движения.'):(!flow?tr('Между пересечениями бывает тишина. '):'')+(pins.length?tr('Булавка отмечает закреплённые реки. ')+unpinHint():pinHint())
 }
 
 let ac,node,initAudio,send,seq=0,scrubbing=false,liveHz=null,liveGain=null;
@@ -839,9 +875,9 @@ function deliver(reposition=false){
  send(msg);dirty=false
 }
 function ui(){
- $('play').setAttribute('aria-label',playing?'Пауза':'Играть');
- $('play').title=(playing?'Пауза':'Играть')+' · Пробел';
- $('repeat').title=touring?'Повторять эту часть маршрута':'Повторять';
+ $('play').setAttribute('aria-label',playing?tr('Пауза'):tr('Играть'));
+ $('play').title=(playing?tr('Пауза'):tr('Играть'))+tr(' · Пробел');
+ $('repeat').title=touring?tr('Повторять эту часть маршрута'):tr('Повторять');
  $('icon').setAttribute('d',playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3L21 12 6 21Z');
  $('repeat').setAttribute('aria-pressed',repeat)
 }
@@ -875,7 +911,7 @@ async function connect(){
   try{await ac.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
   node=new AudioWorkletNode(ac,'hydro-rivers',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});
   send=m=>node.port.postMessage(m,m.packed?[m.packed.buffer]:[]);node.port.onmessage=e=>report(e.data);
-  node.onprocessorerror=()=>{stop();$('status').textContent='Ошибка звука. Обнови страницу.'}
+  node.onprocessorerror=()=>{stop();$('status').textContent=tr('Ошибка звука. Обнови страницу.')}
  }catch(_){
   const raw=new Hydro(ac.sampleRate);
   node=ac.createScriptProcessor(2048,0,1);
@@ -893,7 +929,7 @@ async function play(){
   const resume=ac.resume();
   if(!initAudio)initAudio=connect().catch(e=>{initAudio=null;throw e});
   await Promise.all([initAudio,resume]);deliver(true)
- }catch(_){playing=false;ui();$('status').textContent='Браузер не включил звук. Попробуй открыть карту в Safari или Chrome.'}
+ }catch(_){playing=false;ui();$('status').textContent=tr('Браузер не включил звук. Попробуй открыть карту в Safari или Chrome.')}
 }
 function stop(){playing=false;ui();deliver();$('play').disabled=!chosen.length;draw()}
 function jump(n){t=clamp(n,0,D);liveHz=liveGain=null;deliver(true);if(touring)travel(true);else if(!changing)paint();draw()}
@@ -904,19 +940,19 @@ let speed=1;
 function cycleDuration(rate){
  const seconds=D/rate;
  const minutes=Math.floor(seconds/60),rest=seconds%60;
- return [minutes?minutes+' мин':'',rest?String(rest).replace('.',',')+' с':''].filter(Boolean).join(' ')
+ return [minutes?minutes+tr(' мин'):'',rest?decimal(rest)+tr(' с'):''].filter(Boolean).join(' ')
 }
 function selectSpeed(rate){
  speed=rate;
  for(const b of $('speed').children)b.setAttribute('aria-pressed',String(Number(b.value)===speed));
  $('cycleTime').textContent=cycleDuration(speed);
- $('time').title='Позиция в партитуре. Весь участок за '+cycleDuration(speed)
+ $('time').title=tr('Позиция в партитуре. Весь участок за ')+cycleDuration(speed)
 }
 for(const rate of speeds){
  const button=document.createElement('button');
  button.type='button';button.value=String(rate);
- button.textContent=String(rate).replace('.',',')+'×';
- button.title='Весь участок за '+cycleDuration(rate);
+ button.textContent=decimal(rate)+'×';
+ button.title=tr('Весь участок за ')+cycleDuration(rate);
  button.onclick=()=>{
   if(rate===speed)return;
   selectSpeed(rate);
@@ -980,7 +1016,7 @@ function complete(result){
  if(job&&job.signature===activeSet&&job.signature===desired.signature&&job.generation===generation&&(job.rev===rev||changing)&&(!pending||changing)){
   committed=job.rev;chosen=result.selected;parts=result.tracks;hover=-1;
   if(job.rev===rev)pins=pins.filter(id=>chosen.some(r=>r.q.id===id));
-  voices=audioData(parts,lad);listening.after();readMix();dirty=true;deliver();
+  voices=audioData(parts,lad);listening.after();assignWaves(chosen,voices);readMix();dirty=true;deliver();
   placeTitle();names();graph();
   if(!changing)paint();
   else if(!redraw)paint(true);
@@ -1110,21 +1146,42 @@ for(let id of ['mode','tune'])[...$(id).children].forEach((b,i)=>b.onclick=()=>{
 let q=$('query'),res=$('results');
 function clean(s){return s.toLowerCase().replace(/ё/g,'е').replace(/\u0301/g,'').trim()}
 function closeSearch(){res.hidden=true;q.blur()}
+// Build the secondary index in short batches so playback stays responsive.
+let buildingLatin=false;
+async function prepareLatin(){
+ if(buildingLatin||!searchReady||db.latinPlaces)return;
+ buildingLatin=true;
+ const places=[],rivers=[];
+ for(const [rows,field,out] of [[db.places,0,places],[db.rivers,1,rivers]]){
+  for(let i=0;i<rows.length;i++){
+   if(i%3000===0)await breathe();
+   out.push(latinKey(rows[i][field]))
+  }
+ }
+ db.latinPlaces=places;db.latinRivers=rivers;buildingLatin=false;
+ if(!res.hidden&&/[a-z]/i.test(q.value))search()
+}
 function search(){
- let text=clean(q.value);
+ const text=clean(q.value),latin=/[a-z]/i.test(text);
  res.replaceChildren();res.hidden=false;
  if(!searchReady){
-  const p=document.createElement('p');p.textContent=searching?'Загрузка поиска…':'Загрузить поиск заново';
+  const p=document.createElement('p');p.textContent=searching?tr('Загрузка поиска…'):tr('Загрузить поиск заново');
   if(!searching){const b=document.createElement('button');b.textContent=p.textContent;b.onmousedown=e=>e.preventDefault();b.onclick=loadIndex;res.append(b)}
   else res.append(p);
   return
+ }
+ if(latin&&!db.latinPlaces){
+  prepareLatin();
+  const p=document.createElement('p');p.textContent=tr('Загрузка поиска…');res.append(p);return
  }
  let items=[];
  function found(s,type,x,y,w,priority,id=null,normalized=''){
   let a=normalized||clean(s),k=a.indexOf(text);
   if(k<0)return;
   if(s==='Москва'&&type==='город'){[x,y,w]=region.home;if(W<600)w=16100}
-  items.push({s,type,x,y,w,id,rank:(a===text?0:k===0?5:15)+priority})
+  const exact=a===text||(latin&&a.includes(' ')&&clean(latinName(s))===text)||
+   (latin&&s==='Москва'&&(text==='moscow'||text==='moskva'));
+  items.push({s,type,x,y,w,id,rank:(exact?0:k===0?5:15)+priority})
  }
  if(!text){
   for(const [key,city,river] of region.examples){
@@ -1133,20 +1190,21 @@ function search(){
   }
  }else{
   for(let i=0;i<db.places.length;i++){
-   if(!db.placeKeys[i].includes(text))continue;
-   const [s,k,pop,x,y]=db.places[i];found(s,['город','город','район','метро','село','деревня','квартал'][k],x,y,k<2?17400:k===3?4400:7300,k*.45,null,db.placeKeys[i])
+   const key=latin?db.latinPlaces[i]:db.placeKeys[i];if(!key.includes(text))continue;
+   const [s,k,pop,x,y]=db.places[i];found(s,['город','город','район','метро','село','деревня','квартал'][k],x,y,k<2?17400:k===3?4400:7300,k*.45,null,key)
   }
-  for(const [id,name,type,x,y,len,key] of db.rivers){
+  for(let i=0;i<db.rivers.length;i++){
+   const [id,name,type,x,y,len,ru]=db.rivers[i],key=latin?db.latinRivers[i]:ru;
    if(!key.includes(text))continue;
    found(name,kind[type].toLowerCase(),x,y,clamp(len*.8,4300,47500),.3,id,key)
   }
  }
  items.sort((a,b)=>a.rank-b.rank);
  for(let i of items.slice(0,10)){
-  let b=document.createElement('button'),s=document.createElement('small');s.textContent=i.type;
-  b.append(document.createTextNode(i.s),s);b.onclick=()=>{q.value='';targetId=i.id;relocate(i.x,i.y,i.w)};res.append(b)
+  let b=document.createElement('button'),s=document.createElement('small');s.textContent=english?placeName(tr(i.type)):i.type;
+  b.append(document.createTextNode(placeName(i.s,i.id!==null)),s);b.onclick=()=>{q.value='';targetId=i.id;relocate(i.x,i.y,i.w)};res.append(b)
  }
- if(!items.length){let p=document.createElement('p');p.textContent='Совпадений нет';res.append(p)}
+ if(!items.length){let p=document.createElement('p');p.textContent=tr('Совпадений нет');res.append(p)}
 }
 q.onfocus=q.oninput=search;
 $('find').onkeydown=e=>{
@@ -1211,14 +1269,35 @@ function resize(){
 }
 /*VOYAGE*/
 /*SHARE*/
+// Switching languages must not rebuild the score or touch the audio clock.
+on('language',()=>{
+ english=!english;
+ const lang=english?'en':'ru';
+ try{localStorage.setItem('hydro.language',lang)}catch{}
+ try{const url=new URL(location.href);url.searchParams.set('lang',lang);history.replaceState(history.state,'',url)}catch{}
+ localizePage();
+ if(english)prepareLatin();
+ if(!tileNote.hidden)tileText.textContent=tr(tileText.dataset.label);
+ const list=$('voices'),offset=list.scrollTop;
+ list.replaceChildren();
+ for(const b of $('speed').children){
+  b.textContent=decimal(b.value)+'×';
+  b.title=tr('Весь участок за ')+cycleDuration(+b.value)
+ }
+ selectSpeed(speed);caption();placeTitle();ui();
+ if(firstScore){names();list.scrollTop=offset}
+ if(v){scaleLabel();paint(changing);draw()}
+ if(!res.hidden)search()
+});
+
 try{
- if(!window.DecompressionStream){$('notice').textContent='Для карты нужен браузер с поддержкой gzip. Обнови браузер.';throw Error('No gzip decoder')}
+ if(!window.DecompressionStream){$('notice').textContent=tr('Для карты нужен браузер с поддержкой gzip. Обнови браузер.');throw Error('No gzip decoder')}
  startScorer();if(!listening.init())itinerary();resize();
  if(region.firstPlaces)db.places=region.firstPlaces;
  if(!region.firstPlaces)loadIndex();
  const observer=new ResizeObserver(resize);observer.observe($('mapSize'));observer.observe($('graph'));
  document.fonts.ready.then(()=>{fontReady=true;if(!changing&&v)paint();presentMap()})
-}catch(e){revealMap();$('notice').hidden=false;if(window.DecompressionStream)$('notice').textContent='Карта не открылась. Обнови страницу.';throw e}
+}catch(e){revealMap();$('notice').hidden=false;if(window.DecompressionStream)$('notice').textContent=tr('Карта не открылась. Обнови страницу.');throw e}
 
 ;(()=>{
  // The public player only reads palettes. A shared style stays in memory.

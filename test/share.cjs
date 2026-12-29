@@ -83,7 +83,12 @@ if(require.main===module)(async()=>{
   el.value=String(value);el.dispatchEvent(new w.Event('change',{bubbles:true}))
  };
  const soloState=w.qa();
- assert(soloState.waves.every((x,i)=>x===[0,1,0,1,2,0][soloState.chosen[i][1]%6]));
+ assert(soloState.waves.filter(x=>x===4).length<=1);
+ assert(new Set(soloState.waves).size>=2);
+ for(const [i,x] of soloState.waves.entries()){
+  if(x===4)assert(Math.max(...soloState.voices[i].hz)<=270);
+  if(x===3)assert(Math.max(...soloState.voices[i].hz)<=1000)
+ }
  const menu=$('voices').querySelector('.waveControl select');
  assert.deepEqual(Array.from(menu.options,o=>+o.value),[0,1,3,2,4]);
  changeWave(2,3);changeWave(3,4);changeWave(4,0);

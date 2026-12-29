@@ -46,7 +46,7 @@ function setHash(){
  if(location.hash!==hash)try{history.replaceState(null,'',location.pathname+location.search+hash)}catch{}
 }
 function caption(){
- $('region').textContent=touring?(chapter?'II · ':'I · ')+Math.round(trip.km*trip.distanceAt(t/D))+' / '+Math.round(trip.km)+' КМ':'Свободная карта';
+ $('region').textContent=touring?(chapter?'II · ':'I · ')+Math.round(trip.km*trip.distanceAt(t/D))+' / '+Math.round(trip.km)+tr(' КМ'):tr('Свободная карта');
 }
 function placeTitle(){
  if(touring||(!searchReady&&!db.places.length))return;
@@ -56,16 +56,16 @@ function placeTitle(){
   const dist=Math.hypot(p[3]-cx,p[4]-cy);
   if(dist<d){d=dist;best=p}
  }
- heading.textContent=width>=region.overview[2]*.99?'Реки России':width>180000?'Реки и ручьи':best&&d<=Math.max(12000,width*.65)&&best[0].length<=18?best[0]:'Реки и ручьи'
+ heading.textContent=width>=region.overview[2]*.99?tr('Реки России'):width>180000?tr('Реки и ручьи'):best&&d<=Math.max(12000,width*.65)&&best[0].length<=18?placeName(best[0]):tr('Реки и ручьи')
 }
 function tourUI(){
  sail.setAttribute('aria-pressed',touring);
- sail.querySelector('span').textContent=touring?'Выйти из маршрута':'По Оке';
+ sail.querySelector('span').textContent=touring?tr('Выйти из маршрута'):tr('По Оке');
  tripBar.hidden=!touring;$('map').classList.toggle('travelling',touring);
- heading.textContent=touring?(chapter?'Рязань — Волга':'Калуга — Рязань'):'Реки и ручьи';
+ heading.textContent=touring?(chapter?tr('Рязань — Волга'):tr('Калуга — Рязань')):tr('Реки и ручьи');
  switchLeg.hidden=!touring;
- switchLeg.textContent=chapter?'← К Калуге':'К Волге →';
- switchLeg.title=chapter?'К началу маршрута в Калуге':'Из Рязани до Нижнего Новгорода';
+ switchLeg.textContent=chapter?tr('← К Калуге'):tr('К Волге →');
+ switchLeg.title=chapter?tr('К началу маршрута в Калуге'):tr('Из Рязани до Нижнего Новгорода');
  caption();placeTitle();ui()
 }
 function progress(){

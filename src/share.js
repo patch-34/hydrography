@@ -72,18 +72,18 @@ const listening=(()=>{
   if(!codec.decode(hash))return null;
   // A file URL is local to the sender. Offline builds point to the hosted map.
   const url=new URL(embedded||location.hostname==='rivers.patch34.com'?'https://rivers.patch34.com/':location.href);
-  url.hash=hash;url.search='';
+  url.hash=hash;url.search=english?'?lang=en':'';
   return url.href
  }
  on('share',async()=>{
   if(!v||scrubbing||changing||running||pending||committed!==rev||desired?.signature!==activeSet){
-   say('Карта ещё обновляется. Попробуй ещё раз через секунду.');return
+   say(tr('Карта ещё обновляется. Попробуй ещё раз через секунду.'));return
   }
   const url=link(),stamp=fmt(t);
-  if(!url){say('Не удалось сохранить вид. Измени размер окна и попробуй ещё раз.');return}
+  if(!url){say(tr('Не удалось сохранить вид. Измени размер окна и попробуй ещё раз.'));return}
   try{
    await navigator.clipboard.writeText(url);
-   say('Ссылка скопирована · '+stamp)
+   say(tr('Ссылка скопирована · ')+stamp)
   }catch{
    input.value=url;dialog.showModal();input.focus();input.select()
   }
@@ -109,7 +109,7 @@ const listening=(()=>{
  }
  function open(hash,initial=false){
   const state=codec.decode(hash);
-  if(!state){say('Не удалось открыть участок. Проверь, целиком ли скопирована ссылка.');return false}
+  if(!state){say(tr('Не удалось открыть участок. Проверь, целиком ли скопирована ссылка.'));return false}
   if(playing)stop();
   clearTimeout(waitMap);clearTimeout(traverse);cancelAnimationFrame(redraw);
   traverse=redraw=0;changing=scrubbing=false;pending=null;targetId=null;generation++;
@@ -137,7 +137,7 @@ const listening=(()=>{
    if(!r||r.slot!==slot)mismatch=true;
    if(r&&mode)(mode===1?solos:mutes).add(riverKey(r))
   }
-  if(mismatch)say('Карта изменилась. Часть голосов могла измениться.')
+  if(mismatch)say(tr('Карта изменилась. Часть голосов могла измениться.'))
  }
  window.addEventListener('hashchange',()=>{if(location.hash.startsWith(codec.prefix))open(location.hash)});
  return {before,after,measure,release,get frame(){return frame},

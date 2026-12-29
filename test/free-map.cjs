@@ -9,7 +9,7 @@ for(const [hash,expected] of [['',region.home],['#all',[x,y,Math.max(w,h*880/600
  let onHash,view;
  const location={hash},window={addEventListener:(type,fn)=>{if(type==='hashchange')onHash=fn}};
  const run=Function('region','window','location','relocate',
-  "const $=()=>({}),ui=()=>{},repeat=true;let cx,cy,width,t=0,W=880,H=600;"+src+
+  "const tr=s=>s,$=()=>({}),ui=()=>{},repeat=true;let cx,cy,width,t=0,W=880,H=600;"+src+
   ";itinerary();selectLeg(1);for(t=0;t<=600;t+=.5)travel();return {touring,cx,cy,width}");
  const state=run(region,window,location,(...args)=>{view=args});
  assert.equal(state.touring,false);assert.deepEqual([state.cx,state.cy,state.width],expected);

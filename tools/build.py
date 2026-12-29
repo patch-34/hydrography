@@ -44,7 +44,7 @@ def render(offline):
    page=page.replace('url('+name+')','url(data:font/woff;base64,'+encode(pub/name)+')')
 
  page=page.replace('<!--BACKEND-->','Фрагменты карты встроены в этот файл.' if offline else 'Карта загружается по частям. Соседние фрагменты подгружаются заранее.')
- code=read('main.js').replace('/*TERRAIN*/',read('terrain.js')).replace('/*IO*/',read('tiles.js')+'\n'+read('io.js')).replace('/*VOYAGE*/',read('voyage.js')).replace('/*KEYBOARD*/',read('keyboard.js')).replace('/*SHARE*/',read('share.js'))
+ code=read('main.js').replace('/*LANG*/',read('language.js')).replace('/*TERRAIN*/',read('terrain.js')).replace('/*IO*/',read('tiles.js')+'\n'+read('io.js')).replace('/*VOYAGE*/',read('voyage.js')).replace('/*KEYBOARD*/',read('keyboard.js')).replace('/*SHARE*/',read('share.js'))
  return page.replace('<!--REGION-->',data).replace('/*APP*/',code)
 if __name__=='__main__':
  if portable:
