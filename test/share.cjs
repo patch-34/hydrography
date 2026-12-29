@@ -67,11 +67,14 @@ if(require.main===module)(async()=>{
  $('voices').querySelectorAll('.solo')[0].click();$('voices').querySelectorAll('.solo')[3].click();
  $('voices').querySelectorAll('.mute')[1].click();$('repeat').click();
  $('seek').value='119.2';$('seek').oninput();sender.tick();
+ const aTerrain=b=>['Светлая','Отмывка','Физическая'].indexOf(b.getAttribute('aria-label'));
  const switcher=$('terrainMode'),before=w.qa();
- assert.equal(switcher.children[2].getAttribute('aria-pressed'),'true');
+ assert.equal(switcher.querySelector('[data-terrain=physical]').getAttribute('aria-pressed'),'true');
+ assert(!$('paletteBtn')&&!$('editorBox')&&!$('edDialog'));
  for(const index of [0,2,1]){
   switcher.children[index].click();const current=w.qa();
   assert.equal(switcher.children[index].getAttribute('aria-pressed'),'true');
+  assert.equal(aTerrain(switcher.children[index]),w.qa().codec.decode(await copy()).terrainMode);
   assert.equal(before.t,current.t);assert.equal(current.playing,true);
   assert.equal(before.voices,current.voices);assert.deepEqual(current.chosen,before.chosen)
  }

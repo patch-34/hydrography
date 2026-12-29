@@ -621,7 +621,7 @@ function draw(){
  let c=canvas(overlay,W,H),h=canvas($('head'),G,B),tick=t*10,j=Math.min(N-1,Math.floor(tick)),a=tick-j,u=x=>mix(x[j],x[j+1],a);
  $('pin').style.left=t/3+'%';$('timeLine').style.setProperty('--pr',t/3+'%');
  if(!scrubbing)seek.value=t;
- $('clock').textContent=fmt(t);$('edClock').textContent=fmt(t);seek.setAttribute('aria-valuetext',fmt(t));
+ $('clock').textContent=fmt(t);seek.setAttribute('aria-valuetext',fmt(t));
 
  if(!flow&&parts.length){
   c.beginPath();c.moveTo(W*t/D,0);c.lineTo(W*t/D,H);c.globalAlpha=alphaLayer('scan');c.strokeStyle=inkSet.scan;c.lineWidth=1.5;c.stroke()
@@ -784,7 +784,6 @@ function deliver(reposition=false){
  send(msg);dirty=false
 }
 function ui(){
- $('edPlay').setAttribute('aria-label',playing?'Пауза':'Играть');$('edIcon').setAttribute('d',playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3L21 12 6 21Z');
  $('play').setAttribute('aria-label',playing?'Пауза':'Играть');
  $('play').title=(playing?'Пауза':'Играть')+' · Пробел';
  $('repeat').title=touring?'Повторять эту часть маршрута':'Повторять';
@@ -1165,10 +1164,8 @@ try{
 }catch(e){$('notice').hidden=false;if(window.DecompressionStream)$('notice').textContent='Карта не открылась. Обнови страницу.';throw e}
 
 ;(()=>{
- const {labels,blocks,defaults,fields}=skin,box=$('editorBox'),area=$('edScroll'),storeKey='patch34.hydro.appearance.v3';
- let draft={...defaults},saved='',baseline=false,history=[],future=[],panel=0,queued=0,saving=0,last='',previousKey='',before='',timer=0;
- const tabs=[],pages=[],bindings=[],pct=k=>inkSet[k]/100, app='Гидрография';
- const serialize=()=>JSON.stringify({format:'hydrography-style',version:1,settings:draft},null,2);
+ // The public player only reads palettes. A shared style stays in memory.
+ const {defaults,fields}=skin;
  const validColor=s=>typeof s==='string'&&/^#[a-f0-9]{6}$/i.test(s);
  function decode(text){
   if(text.length>64000)throw Error();
@@ -1183,193 +1180,21 @@ try{
   }
   return out
  }
- const equal=(a,b)=>Object.keys(defaults).every(k=>a[k]===b[k]);
- function info(s,error=false){$('edInfo').textContent=s;$('edInfo').classList.toggle('error',error)}
- function save(){
-  clearTimeout(saving);
-  try{localStorage.setItem(storeKey,serialize());saved=serialize();if(!baseline)info('Черновик сохранён в браузере. Для отправки скачай JSON.')}
-  catch(e){info('Автосохранение недоступно. Скачай JSON или скопируй код.',true)}
- }
- function apply(){
-  queued=0;Object.assign(inkSet,baseline?defaults:draft);
+ function apply(settings){
+  Object.assign(inkSet,settings);
   const style=document.documentElement.style;
   for(const k of ['paper','ink','sub','edge','rule','light','sheet','rust','marker','active','activeText','idle','hover','cursor'])style.setProperty('--'+k,inkSet[k]);
-  style.setProperty('--scoreBg',tint(inkSet.scoreBg,pct('scoreBgOpacity')));
+  style.setProperty('--scoreBg',tint(inkSet.scoreBg,inkSet.scoreBgOpacity/100));
   document.querySelector('meta[name=theme-color]').content=inkSet.paper;
   for(let i=0;i<12;i++)colors[i]=inkSet['c'+(i+1)];
   $('voices').querySelectorAll('.river').forEach((button,i)=>{button.style.setProperty('--c',colors[chosen[i].slot])});
   if(W&&db){paint(changing);graph();draw()}
  }
- function show(){
-  if(!queued)queued=requestAnimationFrame(apply)
- }
- function syncButtons(){
-  $('edUndo').disabled=!history.length||baseline;$('edRedo').disabled=!future.length||baseline;
-  $('edCompare').setAttribute('aria-pressed',baseline);$('edCompare').textContent=baseline?'Мой вариант':'Оригинал';
-  $('edReset').disabled=baseline||equal(draft,defaults);
-  box.classList.toggle('comparing',baseline);
-  for(const btn of [$('edText'),$('edExport'),$('edImport')])btn.disabled=baseline
- }
- function sync(){
-  const active=baseline?defaults:draft;
-  for(const [el,k,row] of bindings){
-   if(document.activeElement!==el||String(active[k])!==el.value.toLowerCase())el.value=active[k];
-   el.removeAttribute('aria-invalid');el.disabled=baseline;
-   row.classList.toggle('changed',!baseline&&row.keys.some(a=>draft[a]!==defaults[a]))
-  }
-  syncButtons()
- }
- function finishChange(){previousKey=''}
- function changed(){
-  clearTimeout(saving);saving=setTimeout(save,350);show();sync()
- }
- function remember(){
-  history.push({...draft});if(history.length>80)history.shift();future=[]
- }
- function update(k,v){
-  if(baseline||draft[k]===v)return;
-  if(previousKey!==k)remember();previousKey=k;draft[k]=v;changed()
- }
- function replace(next){
-  finishChange();if(equal(draft,next))return;
-  remember();draft={...next};changed()
- }
- function travel(from,to){
-  if(baseline||!from.length)return;
-  finishChange();to.push({...draft});draft=from.pop();changed()
- }
- function element(tag,parent,cls,text){
-  const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;
-  parent.append(el);return el
- }
- function input(parent,cls,type,key,row,desc){
-  const el=element('input',parent,cls);el.type=type;el.setAttribute('aria-label',desc);el.autocomplete='off';
-  bindings.push([el,key,row]);el.value=draft[key];
-  el.onpointerdown=finishChange;el.onchange=finishChange;el.onblur=()=>{finishChange();el.value=draft[key];el.removeAttribute('aria-invalid')};
-  el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el.blur()}};
-  return el
- }
- function slider(row,key){
-  const f=fields[key],wrap=element('div',row,'eScale');
-  const range=input(wrap,'','range',key,row,f.name),readout=element('div',wrap,'eValue');
-  const num=input(readout,'','number',key,row,f.name+' · значение');
-  for(const el of [range,num]){
-   el.min=f.min||0;el.max=f.max;el.step=f.step;el.value=draft[key];
-   el.oninput=()=>{
-    if(el.value===''||!el.validity.valid)return;
-    update(key,+el.value)
-   }
-  }
-  range.id='ed-'+panel+'-'+key;
-  range.ondblclick=()=>{finishChange();update(key,defaults[key]);finishChange()};
-  num.onfocus=()=>num.select();
-  element('span',readout,'',f.unit);
-  return range
- }
- function switchTab(i){
-  panel=i;finishChange();tabs.forEach((b,j)=>{b.setAttribute('aria-pressed',j===i);pages[j].hidden=i!==j});
-  area.scrollTop=0
- }
- blocks.forEach((list,i)=>{
-  panel=i;
-  const btn=element('button',$('edTabs'),'',labels[i]);tabs.push(btn);btn.onclick=()=>switchTab(i);
-  const page=element('div',area,'edPage');pages.push(page);
-  let start=true;
-  for(const f of list){
-   if(f.title){
-    const sec=element('div',page,'edSection',f.title);
-    if(start&&i<2)element('small',sec,'','Непрозрачность');
-    start=false;continue
-   }
-   const row=element('div',page,'edRow'+(f.color?'':' numeric')),k=f.k;
-   row.keys=f.opacity?[k,f.opacity]:[k];
-   let picker;
-   if(f.color){
-    picker=input(row,'edPick','color',k,row,'Цвет · '+f.name);picker.id='color-'+i+'-'+k;
-    picker.oninput=()=>update(k,picker.value);
-    picker.onchange=()=>{update(k,picker.value);finishChange()}
-   }
-   const label=element('label',row,'',f.name);
-   if(f.color){
-    label.htmlFor=picker.id;
-    const hex=input(row,'edHex','text',k,row,'HEX · '+f.name);
-    hex.spellcheck=false;hex.maxLength=7;hex.onfocus=()=>hex.select();
-    hex.oninput=()=>{
-     const str='#'+hex.value.trim().replace(/^#/,'').toLowerCase();
-     hex.setAttribute('aria-invalid',!validColor(str));
-     if(validColor(str))update(k,str)
-    };
-    if(f.opacity)slider(row,f.opacity)
-   }else label.htmlFor=slider(row,k).id;
-  }
-  const hints=['Сеть рек остаётся под звучащими линиями. Чтобы оставить только свечение, убери непрозрачность линии и сети рек.','При нулевой непрозрачности бумаги виден фон страницы. На крупных масштабах появляются новые детали.','Цвет каждого голоса связан с его точкой, кривой и строкой в списке.','Перенеси панель на другой край стрелками вверху, чтобы видеть плеер.'];
-  element('p',page,'edNote',hints[i]);
-  const section=element('div',page,'edSection');const back=element('button',section,'','Сбросить вкладку «'+labels[i]+'»');
-  back.onclick=()=>{if(baseline)return;const next={...draft};list.forEach(f=>{if(f.k)next[f.k]=defaults[f.k];if(f.opacity)next[f.opacity]=defaults[f.opacity]});replace(next)}
- });
- on('edUndo',()=>travel(history,future));on('edRedo',()=>travel(future,history));
- on('edReset',()=>replace(defaults));
- function compare(state){
-  baseline=state;finishChange();sync();show();
-  info(state?'Показан оригинал. Нажми «Мой вариант», чтобы вернуться.':'Показаны твои настройки.')
- }
- on('edCompare',()=>compare(!baseline));
- on('edPlay',()=>$('play').click());
- function openEditor(open){
-  if(baseline)compare(false);
-  box.hidden=!open;document.body.classList.toggle('edOpen',open);$('paletteBtn').setAttribute('aria-expanded',open);
-  if(!open)$('paletteBtn').focus({preventScroll:true})
- }
- on('paletteBtn',()=>openEditor(box.hidden));on('edClose',()=>openEditor(false));
- function dock(){box.style.left=box.style.top=box.style.right=''}
- on('edMove',()=>{dock();box.classList.toggle('leftDock')});
- window.addEventListener('resize',dock);
- const handle=$('edHandle');let grab=null;
- handle.onpointerdown=e=>{
-  if(e.button!==0||innerWidth<=895||innerHeight<=525)return;
-  const r=box.getBoundingClientRect();grab=[e.clientX-r.left,e.clientY-r.top];handle.setPointerCapture(e.pointerId);
- };
- handle.onpointermove=e=>{
-  if(!grab)return;box.style.right='auto';box.style.left=clamp(e.clientX-grab[0],0,innerWidth-box.offsetWidth)+'px';box.style.top=clamp(e.clientY-grab[1],0,innerHeight-box.offsetHeight)+'px'
- };
- handle.onlostpointercapture=handle.onpointerup=handle.onpointercancel=()=>{grab=null};
- document.addEventListener('keydown',e=>{
-  if(box.hidden||document.querySelector('dialog[open]')||e.target.matches('textarea,input:not([type=range])'))return;
-  if(e.key==='Escape'){if(baseline)compare(false);else openEditor(false)}
-  if((e.metaKey||e.ctrlKey)&&e.code==='KeyZ'){e.preventDefault();(e.shiftKey?$('edRedo'):$('edUndo')).click()}
- });
- on('edExport',()=>{
-  const a=document.createElement('a'),stamp=new Date().toISOString().slice(0,19).replace(/[T:]/g,'-');
-  const url=URL.createObjectURL(new Blob([serialize()+'\n'],{type:'application/json'}));
-  a.href=url;a.download='Hydrography_Style_'+stamp+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  info('Если загрузка не началась, нажми «Код» и скопируй настройки.')
- });
- on('edImport',()=>$('edFile').click());
- $('edFile').onchange=async e=>{
-  const file=e.target.files[0];if(!file)return;e.target.value='';
-  try{if(file.size>64000)throw Error();const next=decode(await file.text());if(baseline)compare(false);replace(next);info('Оформление загружено. Изменение можно отменить.')}
-  catch{info('Не удалось прочитать оформление. Выбери JSON из этого редактора.',true)}
- };
- const dialog=$('edDialog'),code=$('edCode'),message=$('edMessage');
- on('edText',()=>{code.value=serialize();message.textContent='';dialog.showModal();$('edCopy').focus()});
- on('edCancel',()=>dialog.close());
- on('edCopy',async()=>{
-  code.focus();code.select();code.setSelectionRange(0,code.value.length);
-  let ok=false;
-  try{await navigator.clipboard.writeText(code.value);ok=true}catch{try{ok=document.execCommand('copy')}catch{}}
-  message.className='';message.textContent=ok?'Код скопирован.':'Текст выделен. Выбери «Скопировать» на устройстве.'
- });
- on('edPaste',()=>{
-  try{const next=decode(code.value);replace(next);dialog.close();info('Оформление применено.')}
-  catch{message.textContent='Не удалось прочитать настройки. Вставь весь JSON.';message.className='error'}
- });
- try{const raw=localStorage.getItem(storeKey);if(raw){draft=decode(raw);saved=raw;info('Восстановлен черновик из этого браузера.')}}catch{}
- window.addEventListener('pagehide',()=>{if(serialize()!==saved)save()});
- listening.bindTheme(style=>{
-  // Incoming links are session previews. Do not replace the listener's saved palette.
-  if(saving){clearTimeout(saving);saving=0;if(serialize()!==saved)save()}
-  draft={...style};baseline=false;history=[];future=[];finishChange();
-  saved=serialize();sync();apply();info('Оформление из ссылки. Твои настройки в браузере сохранены.')
- });
- switchTab(0);sync();apply();openEditor(false)
+ let initial=defaults;
+ try{
+  const raw=localStorage.getItem('patch34.hydro.appearance.v3');
+  if(raw)initial=decode(raw)
+ }catch{}
+ apply(initial);
+ listening.bindTheme(apply)
 })();

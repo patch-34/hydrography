@@ -36,13 +36,13 @@ const terrain=(()=>{
  let mode=2,queued=0,delay,active='',requests=null,budget=110;
  function set(n){
   mode=n;
-  for(const [i,b] of [...picker.children].entries())b.setAttribute('aria-pressed',i===mode?'true':'false');
+  for(const b of picker.children)b.setAttribute('aria-pressed',b.dataset.terrain===names[mode]?'true':'false');
  }
  let initial=new URLSearchParams(location.search).get('terrain');
  try{initial=initial||localStorage.getItem(preference)}catch{}
  set(names.includes(initial)?names.indexOf(initial):2);
- [...picker.children].forEach((b,i)=>b.onclick=()=>{
-  set(i);try{localStorage.setItem(preference,names[mode])}catch{}
+ [...picker.children].forEach(b=>b.onclick=()=>{
+  set(names.indexOf(b.dataset.terrain));try{localStorage.setItem(preference,names[mode])}catch{}
   if(v)paint(changing)
  });
  const atlas=region.relief,images=new Map(),packs=new Map(),waiting=new Set(),retry=new Map();
