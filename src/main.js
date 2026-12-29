@@ -72,7 +72,7 @@ const tint=(hex,amount)=>hex+Math.round(Math.max(0,Math.min(1,amount))*255).toSt
 
 const riverFont="italic 16px Georgia,serif",cityFont="bold 18px Georgia,serif";
 const D=300,N=3000;
-const kind=['','Ручей','Канал','Река'],wave=['Синус','Треугольник','Пила'];
+const kind=['','Ручей','Канал','Река'],wave=['Синус','Треугольник','Пила','Меандр','Шум'];
 function inside(q,v){return q.a<=v.r&&q.b<=v.b&&q.c>=v.l&&q.d>=v.t}
 // Clip to the viewport and keep separate stretches separate across exits.
 function clip(q,v){
@@ -286,8 +286,9 @@ class Hydro{
   this.voiceIn=1/Math.round(sr*.09);this.voiceOut=1/Math.round(sr*.135);
   this.mixMask=4095;
   this.wave=new Uint8Array(12);
-  this.waveMix=Float64Array.from({length:36},(_,i)=>i%3===0?1:0);
-  this.waveFrom=new Float64Array(36);this.waveLeft=new Uint32Array(12);
+  this.waveCount=5;
+  this.waveMix=Float64Array.from({length:12*this.waveCount},(_,i)=>i%this.waveCount===0?1:0);
+  this.waveFrom=new Float64Array(this.waveMix.length);this.waveLeft=new Uint32Array(12);
   this.fadeSamples=Math.round(sr*.24);
   this.sr=sr;this.speed=1;this.seq=0;this.wraps=0;this.gate=0;this.play=false;this.t=0;this.parts=[];
   this.f=new Float64Array(12).fill(440);this.v=new Float64Array(12);
@@ -302,9 +303,18 @@ class Hydro{
   // Timbre trims are relative to the existing sine voicing. Compute gains
   // once per engine, then interpolate in Hz at the actual oscillator pitch.
   this.sawTrim=new Float64Array(1026);this.triTrim=new Float64Array(1026);
+  this.squareTrim=new Float64Array(1026);
+  this.noiseAlpha=new Float64Array(1026);this.noiseGain=new Float64Array(1026);
+  this.noiseLP=new Float64Array(12);
+  this.seed=Uint32Array.from({length:12},(_,i)=>Math.imul(i+1,0x9e3779b9)^0x41544c53);
   for(let hz=0;hz<=1025;hz++){
    const oct=Math.log2(Math.max(1,hz)/360);
    this.sawTrim[hz]=.72*10**(-Math.max(1.8,Math.min(7.5,4.2+2.5*oct))/20);
+   this.squareTrim[hz]=.30*10**(-Math.max(-2,Math.min(4,2.4*oct))/20);
+   // A river's pitch controls the cutoff of a one-pole low-pass, as in Raw Six.
+   // Match filtered noise power across sample rates and keep it behind the tones.
+   const alpha=this.noiseAlpha[hz]=1-Math.exp(-2*Math.PI*Math.max(1,hz)/sr);
+   this.noiseGain[hz]=.31*Math.sqrt((2-alpha)/alpha);
    this.triTrim[hz]=4.8*10**(-Math.max(.15,Math.min(1.45,.65+.6*oct))/20)
   }
   this.edge=1
@@ -318,26 +328,26 @@ class Hydro{
   }
   this.left=this.span
  }
- // Three amplitude ramps share one phase. Retarget from the current mix,
+ // Tonal sources share one phase. Retarget from the current mix,
  // including when the user picks a third shape during a transition.
  setWaves(waves){
   for(let i=0;i<12;i++){
    const kind=waves[i];
-   if(!Number.isInteger(kind)||kind<0||kind>2||kind===this.wave[i])continue;
+   if(!Number.isInteger(kind)||kind<0||kind>=this.waveCount||kind===this.wave[i])continue;
    this.wave[i]=kind;
    const n=this.waveLeft[i]=this.gate&&this.v[i]>1e-7?this.fadeSamples:0;
-   for(let k=0;k<3;k++){
-    const j=3*i+k,to=kind===k?1:0;
+   for(let k=0;k<this.waveCount;k++){
+    const j=this.waveCount*i+k,to=kind===k?1:0;
     this.waveFrom[j]=this.waveMix[j];
     if(!n)this.waveMix[j]=to
    }
   }
  }
  sample(i,p,d){
-  const j=i*3,m=this.waveMix;
+  const j=i*this.waveCount,m=this.waveMix;
   if(this.waveLeft[i]){
    const u=1-(--this.waveLeft[i])/this.fadeSamples,a=u*u*(3-2*u);
-   for(let k=0;k<3;k++){
+   for(let k=0;k<this.waveCount;k++){
     const from=this.waveFrom[j+k];
     m[j+k]=from+((this.wave[i]===k?1:0)-from)*a
    }
@@ -349,12 +359,25 @@ class Hydro{
   this.tri[i]=(this.tri[i]+sq*d)*(1-d);
   const pos=p*8192,z=pos|0;
   let x=m[j]*(this.sine[z]+(pos-z)*(this.sine[z+1]-this.sine[z]));
-  if(!m[j+1]&&!m[j+2])return x;
+  if(!m[j+1]&&!m[j+2]&&!m[j+3]&&!m[j+4])return x;
   const hz=Math.min(1024,this.f[i]),k=hz|0,a=hz-k,tri=this.triTrim,saw=this.sawTrim;
   if(m[j+1])x+=m[j+1]*(tri[k]+a*(tri[k+1]-tri[k]))*this.tri[i];
   if(m[j+2]){
    const r=p<.5?p+.5:p-.5;
    x+=m[j+2]*(saw[k]+a*(saw[k+1]-saw[k]))*(r*2-1-this.blep(r,d))
+  }
+  if(m[j+3]){
+   const r=p<.5?p+.5:p-.5,trim=this.squareTrim;
+   const square=(p<.5?1:-1)+this.blep(p,d)-this.blep(r,d);
+   x+=m[j+3]*(trim[k]+a*(trim[k+1]-trim[k]))*square
+  }
+  if(m[j+4]){
+   // Independent xorshift32 streams and filter memory for each river slot.
+   let bits=this.seed[i];
+   bits^=bits<<13;bits^=bits>>>17;bits^=bits<<5;this.seed[i]=bits;
+   const alpha=this.noiseAlpha,gain=this.noiseGain;
+   const low=this.noiseLP[i]+=(alpha[k]+a*(alpha[k+1]-alpha[k]))*(bits/2147483648-this.noiseLP[i]);
+   x+=m[j+4]*(gain[k]+a*(gain[k+1]-gain[k]))*low
   }
   return x
  }
@@ -730,8 +753,10 @@ function reachKm(points){
 }
 // Keep the user's choice on the atlas feature, even if its oscillator is reused.
 const timbres=new Map();
-const wavePaths=['M1 10C5 -1 10 -1 15 10S25 21 29 10','M1 10L8 2L22 18L29 10','M1 17L14 3V17L28 3V17'];
-function waveOf(r){return timbres.get(r.q.id)??0}
+const wavePaths=['M1 10C5 -1 10 -1 15 10S25 21 29 10','M1 10L8 2L22 18L29 10','M1 17L14 3V17L28 3V17','M1 10V3H15V17H29V10','M1 11L3 6L5 14L7 2L9 16L11 9L13 12L15 4L17 18L19 7L21 13L23 3L25 16L27 8L29 11'];
+// Restore the original six-slot arrangement. An explicit sine is an override too.
+const defaultWaves=[0,1,0,1,2,0];
+function waveOf(r){return timbres.get(r.q.id)??defaultWaves[r.slot%defaultWaves.length]}
 function waveMessage(){
  const waves=new Int8Array(12).fill(-1);
  for(const r of chosen)waves[r.slot]=waveOf(r);
@@ -742,14 +767,15 @@ function waveControl(r){
  label.className='waveControl';
  label.innerHTML='<svg viewBox="0 0 30 20" aria-hidden="true"><path/></svg><select></select>';
  const select=label.querySelector('select');
- wave.forEach((name,i)=>select.add(new Option(name,String(i))));
+ // Preserve Saw's ID (2) in existing links while matching the Raw Six menu order.
+ for(const i of [0,1,3,2,4])select.add(new Option(wave[i],String(i)));
  let pointer=false;
  select.onpointerdown=()=>{pointer=true};
  select.onkeydown=select.onblur=()=>{pointer=false};
  select.onchange=()=>{
-  const value=select.selectedIndex;
-  if(value<0||value>=wave.length)return;
-  if(value===0)timbres.delete(r.q.id);else timbres.set(r.q.id,value);
+  const value=Number(select.value);
+  if(select.selectedIndex<0||!Number.isInteger(value)||value<0||value>=wave.length)return;
+  timbres.set(r.q.id,value);
   syncWave(label,r);
   if(send)send({waves:waveMessage()});
   if(pointer)select.blur()
@@ -759,7 +785,7 @@ function waveControl(r){
 }
 function syncWave(label,r){
  const value=waveOf(r),el=label.querySelector('select');
- el.selectedIndex=value;
+ el.value=String(value);
  el.setAttribute('aria-label','Форма волны · '+titleFor(r));
  el.title='Форма волны · '+wave[value]+' · '+titleFor(r);
  label.querySelector('path').setAttribute('d',wavePaths[value])

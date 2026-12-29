@@ -80,14 +80,17 @@ if(require.main===module)(async()=>{
  }
  const changeWave=(i,value)=>{
   const el=$('voices').querySelectorAll('.waveControl select')[i];
-  el.selectedIndex=value;el.dispatchEvent(new w.Event('change',{bubbles:true}))
+  el.value=String(value);el.dispatchEvent(new w.Event('change',{bubbles:true}))
  };
  const soloState=w.qa();
- assert(soloState.waves.every(x=>x===0));
+ assert(soloState.waves.every((x,i)=>x===[0,1,0,1,2,0][soloState.chosen[i][1]%6]));
+ const menu=$('voices').querySelector('.waveControl select');
+ assert.deepEqual(Array.from(menu.options,o=>+o.value),[0,1,3,2,4]);
+ changeWave(2,3);changeWave(3,4);changeWave(4,0);
  changeWave(0,2);changeWave(1,1);
  assert.equal(w.qa().t,soloState.t);assert(w.qa().playing);
  assert.deepEqual(w.qa().chosen,soloState.chosen);assert.equal(w.qa().voices,soloState.voices);
- assert.equal(w.qa().waves[0],2);assert.equal(w.qa().waves[1],1);
+ assert.deepEqual(Array.from(w.qa().waves.slice(0,5)),[2,1,3,4,0]);
  const original=await copy(),old=w.qa();
  assert.equal(old.codec.decode(original).speed,1);
  const buttons=[...$('speed').children];

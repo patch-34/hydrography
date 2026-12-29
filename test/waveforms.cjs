@@ -15,14 +15,18 @@ for(const speed of [1,24]){
  const now=codec.decode(link);
  assert.equal(now.speed,speed);assert.deepEqual(now.waves,[1,0,2]);
  assert.equal(codec.encode(now),link);
- for(const waves of [[0],[],[1,0,3],[0,-1,0],[0,0,'1'],[0,0,.5],[0,0,null]]){
+ assert.deepEqual(codec.decode(codec.encode({...scene,waves:[3,4,0],speed})).waves,[3,4,0]);
+ for(const waves of [[0],[],[1,0,5],[0,-1,0],[0,0,'1'],[0,0,.5],[0,0,null]]){
   assert.equal(codec.decode(codec.encode({...scene,waves,speed})),null)
  }
 }
 const ids=Function('chosen',src.slice(src.indexOf('const timbres='),src.indexOf('function waveControl('))+
  ';return {timbres,waveMessage}');
 const chosen=[{q:{id:7},slot:0},{q:{id:42},slot:1}];
-const user=ids(chosen);user.timbres.set(7,2);
+const user=ids(chosen);
+ assert.equal(user.waveMessage()[1],1);
+ user.timbres.set(42,0);assert.equal(user.waveMessage()[1],0);
+ user.timbres.set(7,2);
 assert.equal(user.waveMessage()[0],2);
 chosen[0]={q:{id:8},slot:0};
 assert.equal(user.waveMessage()[0],0);
@@ -61,10 +65,10 @@ for(const sr of [44100,48000,96000]){
  h.set({...start,t:null,seq:6});
  for(let i=0;i<48;i++){
   const left=h.left;
-  h.set({waves:[i%3,1]});
+  h.set({waves:[i%5,1]});
   assert.equal(h.left,left);
   run(h,128);
-  const total=h.waveMix[0]+h.waveMix[1]+h.waveMix[2];
+  const total=h.waveMix.slice(0,5).reduce((a,b)=>a+b,0);
   assert(Math.abs(total-1)<1e-10)
  }
  assert.equal(h.left,h.span-48*128);
@@ -87,4 +91,27 @@ for(const sr of [44100,48000,96000]){
   assert(Math.abs(ratio-db)<.005);
  }
  console.log('PASS pitch-dependent timbre trim',sr)
+}
+// Check the square fundamental and the filtered noise over the map's range.
+for(const sr of [44100,48000,96000]){
+ let previous=0;
+ for(const hz of [144,432,864]){
+  const h=new Hydro(sr),part={hz:new Float32Array(3001).fill(hz),vol:new Float32Array(3001).fill(.32)};
+  h.set({t:0,seq:1,play:true,repeat:true,waves:[3],parts:[part]});
+  run(h,sr/2);
+  const square=run(h,sr);
+  let crossings=0;
+  for(let i=1;i<sr;i++)if(square[i-1]<=0&&square[i]>0)crossings++;
+  assert(Math.abs(crossings-hz)<=1);
+  const rms=x=>Math.sqrt(x.reduce((a,b)=>a+b*b,0)/x.length);
+  assert(rms(square)>.009&&rms(square)<.02);
+  h.set({waves:[4]});run(h,sr/2);
+  const noise=run(h,sr);
+  assert(rms(noise)>.007&&rms(noise)<.011);
+  const change=rms(noise.slice(1).map((x,i)=>x-noise[i]))/rms(noise);
+  assert(change>previous*1.2);previous=change;
+  assert(Math.abs(change-Math.sqrt(2*(1-Math.exp(-2*Math.PI*hz/sr))))<.05);
+  h.set({mixMask:0});run(h,sr/4|0);assert.equal(rms(run(h,1024)),0);
+  console.log('PASS square and noise',sr,hz,rms(square).toFixed(4),rms(noise).toFixed(4))
+ }
 }

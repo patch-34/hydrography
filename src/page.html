@@ -473,7 +473,7 @@ header .brand b svg{width:37px;height:23px}
 <div class="flex" id="count"><span class="cap" id="summary"></span><button id="reset" hidden>Открепить</button><label class="limitBox">Лимит <select id="polyphony" aria-label="Лимит голосов"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label></div>
 <div id="voices"></div><div id="mixLegend" hidden><span><b>S</b> Соло</span><span><b>M</b> Заглушить</span><button type="button" id="clearMix" title="Снять соло и заглушение со всех рек">Сбросить S/M</button></div><p id="helpText"></p>
 </section></article>
-<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> · <a target="_blank" rel="noopener" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф Mapzen</a><button id="download">Данные участка ↓</button></span><span id="credits"><button id="authorLink" type="button" aria-haspopup="dialog" aria-controls="about">Алексей Воробьёв / patch34</button><span>Гидрография · 22</span></span></footer></main>
+<footer><span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© Участники OpenStreetMap</a> <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> · <a target="_blank" rel="noopener" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф Mapzen</a><button id="download">Данные участка ↓</button></span><span id="credits"><button id="authorLink" type="button" aria-haspopup="dialog" aria-controls="about">Алексей Воробьёв / patch34</button><span>Гидрография · 23</span></span></footer></main>
 <div id="shareStatus" role="status" aria-live="polite" hidden></div>
 <dialog id="shareFallback" aria-labelledby="shareTitle"><div class="flex"><h2 id="shareTitle">Ссылка на участок</h2><button id="shareClose" aria-label="Закрыть">×</button></div>
 <p>Браузер не дал скопировать ссылку автоматически. Нажми ⌘C или Ctrl+C.</p><input id="shareURL" type="text" readonly aria-label="Ссылка на выбранный участок"></dialog>
@@ -507,7 +507,8 @@ header .brand b svg{width:37px;height:23px}
 <p>Под словом «Скорость» указана длительность прохода. Счётчик и кнопка перемотки на десять секунд работают по времени пятиминутной партитуры. По графику можно перемещаться мышью.</p>
 <p>Пробел запускает музыку и ставит её на паузу. По умолчанию музыка повторяется. Кнопка справа от счётчика отключает повтор.</p></details>
 <details><summary>Как изменить тембр реки</summary>
-<p>Нажми на значок волны рядом с частотой. У новых рек по умолчанию звучит синус. Треугольник добавляет мягкие обертоны, а пила звучит ярче. На высоких частотах громкость пилы и треугольника плавно снижается, чтобы за ними оставались слышны другие реки. Попробуй включить <kbd>S</kbd> у одной реки и менять форму на ходу.</p>
+<p>Нажми на значок волны рядом с частотой. Карта сама распределяет между реками синус, треугольник и пилу. Попробуй включить <kbd>S</kbd> у одной реки и сменить тембр на ходу.</p>
+<p>Синус даёт чистый тон. У треугольника слышны мягкие обертоны, у меандра — полый, чуть гнусавый звук. Пила звучит ярче. Если выбрать шум, частота реки управляет срезом фильтра. Чем выше точка на карте, тем светлее шум.</p>
 <p>Выбор сохраняется за рекой, пока открыта карта. В ссылку попадут формы волн всех рек в кадре. «Сбросить S/M» меняет только соло и заглушение.</p></details>
 <details><summary>Соло, заглушение и закрепление рек</summary>
 <p><kbd>S</kbd> оставляет только выбранные голоса. Можно включить соло у нескольких рек сразу. <kbd>M</kbd> заглушает отдельный голос. Повторное нажатие отменяет выбор, а «Сбросить S/M» возвращает все голоса.</p>
@@ -527,7 +528,7 @@ header .brand b svg{width:37px;height:23px}
 <p>Сначала в список попадают закреплённые реки. Для первых шести голосов важны длина видимого участка и его размах с запада на восток. Учитываются также название и тип водотока. Ширина реки на выбор не влияет.</p>
 <p>Для остальных голосов программа ищет небольшие реки в разных частях карты. Они звучат чуть тише. При сильном отдалении часть мелких русел исчезает из данных карты.</p></details>
 <details><summary>Откуда берутся звук и рельеф</summary>
-<p>Звук синтезируется в браузере. У голосов три формы волны — синус, треугольник и пила. Записей воды в проекте нет.</p>
+<p>Звук синтезируется в браузере. Для каждой реки можно выбрать одну из четырёх форм волны или фильтрованный шум. Записей воды в проекте нет.</p>
 <p>На физической карте низины зелёные, холмы охристые, горы коричневые. «Отмывка» показывает свет и тень на склонах, «Светлая» убирает рельеф. Высота над уровнем моря на звучание не влияет.</p></details>
 <details><summary>Данные карты и исходный код</summary>
 <p>Карта собрана по <a href="https://download.openstreetmap.fr/extracts/russia/" target="_blank" rel="noopener">выгрузкам OSM France</a> за декабрь 2026 года. Геометрия русел упрощена. Полнота данных зависит от разметки OpenStreetMap. <!--BACKEND--></p>

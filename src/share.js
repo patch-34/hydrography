@@ -42,7 +42,7 @@ function listeningCodec(atlas,fields,defaults){
    if(!pins.every(n=>ids.has(n))||!Array.isArray(changes)||changes.length%2||changes.length>2*keys.length)return null;
    // Pre-selector links encoded timbres implicitly through slot numbers.
    const waves=version===4?data[14]:channels.map(([,slot])=>[0,1,0,1,2,0][slot%6]);
-   if(!Array.isArray(waves)||waves.length!==channels.length||!waves.every(n=>integer(n,0,2)))return null;
+   if(!Array.isArray(waves)||waves.length!==channels.length||!waves.every(n=>integer(n,0,4)))return null;
    const style={...defaults};
    for(let i=0;i<changes.length;i+=2){
     const k=changes[i],value=changes[i+1];
@@ -130,7 +130,7 @@ const listening=(()=>{
  function after(){
   if(!restore)return;
   const {channels,waves}=restore;restore=null;
-  channels.forEach(([id],i)=>{if(waves[i])timbres.set(id,waves[i])});
+  channels.forEach(([id],i)=>timbres.set(id,waves[i]));
   let mismatch=channels.length!==chosen.length;
   for(const [id,slot,mode] of channels){
    const r=chosen.find(r=>r.q.id===id);
